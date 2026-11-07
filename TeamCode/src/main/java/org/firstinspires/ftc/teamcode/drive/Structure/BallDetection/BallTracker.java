@@ -27,4 +27,25 @@ public class BallTracker {
         balls.add(detected);
     }
 
+    public LimeLightConfigAdvanced.BallPosition getClosestBall(double robotX,double robotY){
+
+        LimeLightConfigAdvanced.BallPosition closest = null;
+        double minDistance = Double.MAX_VALUE;
+        for(LimeLightConfigAdvanced.BallPosition ball : balls){
+
+            double distance = Math.pow(ball.x - robotX,2) +
+                    Math.pow(ball.y - robotY,2);
+
+            if(distance < minDistance){
+                minDistance = distance;
+                closest = ball;
+            }
+        }
+
+        return closest;
+    }
+    public void removeBall(LimeLightConfigAdvanced.BallPosition ball){
+        balls.remove(ball);
+    }
+
 }
