@@ -6,7 +6,7 @@ public class BallTracker {
 
     public ArrayList<LimeLightConfigAdvanced.BallPosition> balls = new ArrayList<>();
 
-    public static double SAME_BALL_DISTANCE = 1.5;
+    public static double SAME_BALL_DISTANCE = 0.5; // inches
 
     public void update(LimeLightConfigAdvanced.BallPosition detected){
         if(detected == null){

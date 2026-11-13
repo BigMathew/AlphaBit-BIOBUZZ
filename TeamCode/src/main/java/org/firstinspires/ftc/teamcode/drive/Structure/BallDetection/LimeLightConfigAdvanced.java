@@ -2,11 +2,14 @@ package org.firstinspires.ftc.teamcode.drive.Structure.BallDetection;
 
 import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.hardware.limelightvision.LLResult;
+import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 import org.firstinspires.ftc.teamcode.drive.Structure.Systems;
+
+import java.util.ArrayList;
 
 @Configurable
 public class LimeLightConfigAdvanced {
@@ -51,45 +54,50 @@ public class LimeLightConfigAdvanced {
         return limelight.getLatestResult();
     }
 
-    public BallPosition getBallPosition(){
+    public ArrayList<BallPosition> getBallPositions(){
+        ArrayList<BallPosition> balls = new ArrayList<>();
 
-        LLResult llResult = getLLResult();
+        LLResult llResult = limelight.getLatestResult();
 
         if(llResult == null || !llResult.isValid() || llResult.getStaleness() > 200 || llResult.getPipelineIndex() != 2){
             return null;
         }
 
-        double tx = Math.toRadians(llResult.getTx());
-        double ty = Math.toRadians(llResult.getTy());
+        for(LLResultTypes.ColorResult c : llResult.getColorResults()){
+            double tx = Math.toRadians(c.getTargetXDegrees());
+            double ty = Math.toRadians(c.getTargetYDegrees());
 
-        double height  = cameraH - razaPollen;
-        double numitor = Math.sin(beta) - Math.tan(ty) * Math.cos(beta);
+            double height  = cameraH - razaPollen;
+            double numitor = Math.sin(beta) - Math.tan(ty) * Math.cos(beta);
 
-        if (height <= 0 || numitor <= 0.001) {
-            return null;
+            if (height <= 0 || numitor <= 0.001) {
+                continue;
+            }
+
+            double df = height / Math.tan(beta - ty);
+            double dl = height * Math.tan(tx) / numitor;
+
+            double forward = (df+cameraForwardOffset) * CM_TO_INCHES;
+            double lateral = (dl+cameraLateralOffset) * CM_TO_INCHES;
+
+            double robotX = systems.follower.pose().x();
+            double robotY = systems.follower.pose().y();
+            double robotHeading = systems.follower.pose().heading();
+
+            double ballX = robotX
+                    + forward * Math.cos(robotHeading)
+                    + lateral * Math.sin(robotHeading);
+
+            double ballY = robotY
+                    + forward * Math.sin(robotHeading)
+                    - lateral * Math.cos(robotHeading);
+
+            double distance = Math.hypot(forward, lateral);
+
+            balls.add(new BallPosition(ballX,ballY,distance,forward,lateral));
+
         }
-
-        double df = height / Math.tan(beta - ty);
-        double dl = height * Math.tan(tx) / numitor;
-
-        double forward = (df+cameraForwardOffset) * CM_TO_INCHES;
-        double lateral = (dl+cameraLateralOffset) * CM_TO_INCHES;
-
-        double robotX = systems.follower.pose().x();
-        double robotY = systems.follower.pose().y();
-        double robotHeading = systems.follower.pose().heading();
-
-        double ballX = robotX
-                + forward * Math.cos(robotHeading)
-                + lateral * Math.sin(robotHeading);
-
-        double ballY = robotY
-                + forward * Math.sin(robotHeading)
-                - lateral * Math.cos(robotHeading);
-
-        double distance = Math.hypot(forward, lateral);
-
-        return new BallPosition(ballX,ballY,distance,forward,lateral);
+        return balls;
     }
 
 
