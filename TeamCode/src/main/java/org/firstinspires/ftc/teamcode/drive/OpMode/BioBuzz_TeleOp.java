@@ -4,24 +4,24 @@ import com.pedropathing.follower.Follower;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
-import org.firstinspires.ftc.teamcode.drive.Structure.Chassis;
-import org.firstinspires.ftc.teamcode.drive.Structure.Systems;
+import org.firstinspires.ftc.teamcode.drive.Robot;
+import org.firstinspires.ftc.teamcode.drive.Subsystems.Drive;
+
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 @TeleOp
 public class BioBuzz_TeleOp extends LinearOpMode {
 
     public Follower follower;
-    Chassis chassis;
-    Systems systems;
+
+    Robot robot;
 
     @Override
     public void runOpMode() throws InterruptedException {
 
         follower = Constants.create(hardwareMap);
 
-        chassis = new Chassis(follower,gamepad1);
-        systems = new Systems(hardwareMap,gamepad1,gamepad2,follower);
+        robot = new Robot(hardwareMap,follower,gamepad1);
 
         while (opModeInInit()){
 
@@ -30,11 +30,11 @@ public class BioBuzz_TeleOp extends LinearOpMode {
         waitForStart();
 
         while (opModeIsActive()){
-            chassis.run();
+            robot.drive.run();
 
-            telemetry.addData("X position", systems.x_position);
-            telemetry.addData("Y position", systems.y_position);
-            telemetry.addData("Heading","%.1f°",systems.headingAngle);
+            telemetry.addData("X position", robot.drive.x_position);
+            telemetry.addData("Y position", robot.drive.y_position);
+            telemetry.addData("Heading","%.1f°", robot.drive.headingAngle);
         }
     }
 

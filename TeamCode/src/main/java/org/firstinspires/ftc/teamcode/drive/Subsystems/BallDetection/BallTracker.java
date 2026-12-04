@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.drive.Structure.BallDetection;
+package org.firstinspires.ftc.teamcode.drive.Subsystems.BallDetection;
 
 import java.util.ArrayList;
 

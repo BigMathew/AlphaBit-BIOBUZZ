@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.drive.Structure.FlyWheelSetup;
+package org.firstinspires.ftc.teamcode.drive.Subsystems.FlyWheelSetup;
 
 import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;

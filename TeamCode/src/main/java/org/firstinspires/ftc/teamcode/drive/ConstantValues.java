@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.drive.Structure;
+package org.firstinspires.ftc.teamcode.drive;
 
 import com.bylazar.configurables.annotations.Configurable;
 

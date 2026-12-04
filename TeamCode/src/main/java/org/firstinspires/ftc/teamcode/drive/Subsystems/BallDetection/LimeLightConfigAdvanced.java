@@ -1,13 +1,14 @@
-package org.firstinspires.ftc.teamcode.drive.Structure.BallDetection;
+package org.firstinspires.ftc.teamcode.drive.Subsystems.BallDetection;
 
 import com.bylazar.configurables.annotations.Configurable;
+import com.pedropathing.follower.Follower;
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
-import org.firstinspires.ftc.teamcode.drive.Structure.Systems;
+import org.firstinspires.ftc.teamcode.drive.Robot;
 
 import java.util.ArrayList;
 
@@ -15,7 +16,7 @@ import java.util.ArrayList;
 public class LimeLightConfigAdvanced {
     public static Limelight3A limelight;
     Pose3D botPose;
-    Systems systems;
+    Follower follower;
 
     static double cameraH = 25.093596; //cm
     static double cameraForwardOffset = 18.243467; //cm
@@ -41,15 +42,19 @@ public class LimeLightConfigAdvanced {
         }
     }
 
-    public void init(HardwareMap hardwareMap, Systems systems){
-        this.systems = systems;
+    public void init(HardwareMap hardwareMap, Follower follower){
+        this.follower = follower;
 
-        limelight = hardwareMap.get(com.qualcomm.hardware.limelightvision.Limelight3A.class,"limelight");
+        limelight = hardwareMap.get(Limelight3A.class, "limelight");
         limelight.pipelineSwitch(2);
         limelight.setPollRateHz(150);
         limelight.start();
-
     }
+
+    public void init(HardwareMap hardwareMap, Robot robot){
+        init(hardwareMap, robot != null && robot.drive != null ? robot.drive.follower : null);
+    }
+
     public LLResult getLLResult(){
         return limelight.getLatestResult();
     }
@@ -80,9 +85,9 @@ public class LimeLightConfigAdvanced {
             double forward = (df+cameraForwardOffset) * CM_TO_INCHES;
             double lateral = (dl+cameraLateralOffset) * CM_TO_INCHES;
 
-            double robotX = systems.follower.pose().x();
-            double robotY = systems.follower.pose().y();
-            double robotHeading = systems.follower.pose().heading();
+            double robotX = follower != null && follower.pose() != null ? follower.pose().x() : 0;
+            double robotY = follower != null && follower.pose() != null ? follower.pose().y() : 0;
+            double robotHeading = follower != null && follower.pose() != null ? follower.pose().heading() : 0;
 
             double ballX = robotX
                     + forward * Math.cos(robotHeading)
@@ -99,9 +104,4 @@ public class LimeLightConfigAdvanced {
         }
         return balls;
     }
-
-
-
-
 }
-
