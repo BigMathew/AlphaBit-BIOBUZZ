@@ -26,6 +26,13 @@ public class Robot {
         this(hwmap, follower, null);
     }
 
+
+    public enum RobotState {
+        IDLE,
+        INTAKING,
+        SHOOTING,
+    }
+    private RobotState state = RobotState.IDLE;
     int ballCount;
 
     public void run(){
@@ -37,12 +44,14 @@ public class Robot {
 
         ballCount = Math.max(0,Math.min(4,ballCount+ballCountChange));
 
-        if(gamepad.aWasPressed() && ballCount<4 ){
+        if(gamepad.rightTriggerWasPressed() && ballCount<4 && state == RobotState.IDLE){
             intake.Intake();
+            state = RobotState.INTAKING;
         }
-        if(gamepad.aWasReleased() || ballCount >= 4){
+        if((gamepad.rightTriggerWasReleased() && state == RobotState.INTAKING) || ballCount >= 4){
             intake.stopIntake();
-        }//TODO make sure that shooter can still use the intake motors
+            state = RobotState.IDLE;
+        }
 
     }
 }
