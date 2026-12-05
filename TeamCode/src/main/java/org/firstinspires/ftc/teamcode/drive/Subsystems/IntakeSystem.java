@@ -46,20 +46,26 @@ public class IntakeSystem {
 
     }
     double distanceIntakeSensor;
-    boolean ballDetected;
+    boolean wasBallDetected;
     boolean RampUp;
-    double ballCount;
+    int pendingBallCount = 0;
 
     public void update(){
         distanceIntakeSensor =  intakeDistanceSensor.getDistance(DistanceUnit.CM);
-        if(distanceIntakeSensor < INTAKE_DISTANCE_TRESHOLD && !ballDetected){
-            ballCount++;
-            ballDetected = true;
-        }else{
-            ballDetected = false;
+        boolean currentlyDetected = distanceIntakeSensor < INTAKE_DISTANCE_TRESHOLD;
+
+        if(state == IntakeState.INTAKING && currentlyDetected && !wasBallDetected){
+            pendingBallCount++;
+        }else if(state == IntakeState.OUTTAKING && !currentlyDetected && wasBallDetected){
+            pendingBallCount--;
         }
+        wasBallDetected = currentlyDetected;
+    }
 
-
+    public int consumeBallCountChange(){
+        int change  = pendingBallCount;
+        pendingBallCount = 0;
+        return change;
     }
 
 
@@ -94,14 +100,4 @@ public class IntakeSystem {
         RampServoLeft.setPosition(RAMP_DOWN_POSITION);
     }
 
-    public double getDistance(DistanceUnit unit){
-        if (intakeDistanceSensor != null) {
-            return intakeDistanceSensor.getDistance(unit);
-        }
-        return 0.0;
-    }
-
-    public double getDistance(){
-        return getDistance(DistanceUnit.CM);
-    }
 }

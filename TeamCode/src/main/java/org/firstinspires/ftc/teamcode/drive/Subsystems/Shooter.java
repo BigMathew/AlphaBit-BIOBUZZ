@@ -37,6 +37,9 @@ public class Shooter {
 
     public double targetFlyWheelRPM = 0;
 
+
+    private int pendingShots = 0;
+
     public double getRpm(){
         double encoderCPM = 28;
         return ((Shooter_Motor1.getVelocity()/encoderCPM)*60);// / gearRatio;
@@ -69,6 +72,16 @@ public class Shooter {
 
         Shooter_Motor1.setPower(power);
         Shooter_Motor2.setPower(power);
+    }
+
+    public void onShootCompleted(){    //call on every ball that has left the robot
+       pendingShots++;
+    }
+
+    public int consumeBallCountChange(){
+        int shots = pendingShots;
+        pendingShots = 0;
+        return shots;
     }
 
 
