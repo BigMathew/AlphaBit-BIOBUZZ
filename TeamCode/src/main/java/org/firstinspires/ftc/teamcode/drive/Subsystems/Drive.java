@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.drive.Subsystems;
 
 import static org.firstinspires.ftc.teamcode.drive.ConstantValues.VELOCITY_TRESHOLD;
 
+import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.follower.ManualDrive;
 import com.pedropathing.math.Pose;
@@ -32,14 +33,17 @@ public class Drive {
             double lateral = gamepad.left_stick_x;
             double turn = gamepad.right_stick_x;
 
-            ///robot centric
-            ManualDrive.driveOrHold(
-                    follower,
+            ///field centric
+            DrivePowers powers = ManualDrive.fieldCentric(
                     -gamepad.left_stick_y,
                     gamepad.left_stick_x,
-                    gamepad.right_stick_x
+                    gamepad.right_stick_x,
+                    follower.pose().heading()
             );
-            follower.manual(forward, lateral, turn);
+
+
+            follower.manual(powers);
+
         }
 
         if (follower != null && follower.pose() != null) {
@@ -61,4 +65,5 @@ public class Drive {
     public Pose getPose() {
         return follower != null ? follower.pose() : null;
     }
+
 }

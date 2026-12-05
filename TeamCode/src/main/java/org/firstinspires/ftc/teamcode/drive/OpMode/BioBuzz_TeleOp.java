@@ -30,7 +30,7 @@ public class BioBuzz_TeleOp extends LinearOpMode {
         waitForStart();
 
         while (opModeIsActive()){
-            robot.drive.run();
+            robot.run();
 
             telemetry.addData("X position", robot.drive.x_position);
             telemetry.addData("Y position", robot.drive.y_position);

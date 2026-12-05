@@ -25,11 +25,12 @@ public class Robot {
     }
 
     public void run(){
-        if (drive != null) {
-            drive.run();
-        }
-        if (shooter != null) {
-            shooter.updateFlyWheel();
-        }
+        drive.run();
+        shooter.updateFlyWheel();
+        intake.update();
+
+
+
+
     }
 }
