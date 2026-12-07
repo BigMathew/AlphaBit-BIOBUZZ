@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.drive;
 
+import android.graphics.Point;
+
 import com.pedropathing.follower.Follower;
 import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.HardwareMap;
@@ -7,13 +9,18 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.teamcode.drive.Subsystems.Drive;
 import org.firstinspires.ftc.teamcode.drive.Subsystems.IntakeSystem;
 import org.firstinspires.ftc.teamcode.drive.Subsystems.Shooter;
+import org.firstinspires.ftc.teamcode.drive.Subsystems.Turret;
 
 public class Robot {
 
     public Drive drive;
     public Shooter shooter;
     public IntakeSystem intake;
+    public Turret turret;
     Gamepad gamepad;
+
+    FieldTragets.Basket basket;
+    Point target;
 
     public Robot(HardwareMap hwmap, Follower follower, Gamepad gamepad1){
         drive = new Drive(follower, gamepad1);
@@ -27,6 +34,12 @@ public class Robot {
     }
 
 
+    private FieldTragets.Alliance alliance;
+
+    public void setAlliance(FieldTragets.Alliance alliance){
+        this.alliance = alliance;
+    }
+
     public enum RobotState {
         IDLE,
         INTAKING,
@@ -37,8 +50,20 @@ public class Robot {
 
     public void run(){
         drive.run();
+
+        basket = getTargetBasket();
+        target = FieldTragets.getBasket(alliance,basket);
+
+        turret.aimAt(
+                drive.getPose().x(),
+                drive.getPose().y(),
+                Math.toDegrees(drive.getPose().heading()),
+                target
+        );
         shooter.updateFlyWheel();
         intake.update();
+
+
 
         int ballCountChange = intake.consumeBallCountChange() - shooter.consumeBallCountChange();
 
@@ -53,5 +78,13 @@ public class Robot {
             state = RobotState.IDLE;
         }
 
+    }
+
+    public FieldTragets.Basket getTargetBasket(){
+        if(drive.getPose().y() >72){
+            return FieldTragets.Basket.TOP;
+        }else{
+            return  FieldTragets.Basket.BOTTOM;
+        }
     }
 }
