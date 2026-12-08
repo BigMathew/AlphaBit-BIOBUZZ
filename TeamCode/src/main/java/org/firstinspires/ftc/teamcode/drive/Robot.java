@@ -38,6 +38,7 @@ public class Robot {
 
     public void setAlliance(FieldTragets.Alliance alliance){
         this.alliance = alliance;
+        intake.setAlliance(alliance);
     }
 
     public enum RobotState {
@@ -60,8 +61,9 @@ public class Robot {
                 Math.toDegrees(drive.getPose().heading()),
                 target
         );
-        shooter.updateFlyWheel();
+        shooter.update();
         intake.update();
+
 
 
 
@@ -80,6 +82,15 @@ public class Robot {
 
         if(gamepad.leftBumperWasPressed()){
             intake.toggleRamp();
+        }
+
+        if(gamepad.rightTriggerWasPressed() && state != RobotState.SHOOTING){
+            if(ballCount>0){
+                intake.stopIntake();
+                shooter.vrSaTrag = true;
+            }else{
+                shooter.vrSaTrag = false;
+            }
         }
 
     }

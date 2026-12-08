@@ -14,6 +14,11 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.teamcode.drive.FieldTragets;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+
 @Configurable
 
 public class IntakeSystem {
@@ -28,6 +33,13 @@ public class IntakeSystem {
     Servo PTOServoLeft;
     Servo PTOServoRight;
 
+    public static double RED_ARGB = 0;
+    public static double BLUE_ARGB = 1;
+    public static double ALLIANCE_ARGB;
+    public static double YELLOW_ARGB = 2;
+
+
+
     public static double ENGAGE_PTO_POSITION = 1;
     public static double DISENGAGE_PTO_POSITON = 0;
     public enum IntakeState{
@@ -36,6 +48,22 @@ public class IntakeSystem {
         OUTTAKING
     }
     private IntakeState state = IntakeState.IDLE;
+
+    public enum BallColor{
+        ALLIANCE,
+        YELLOW
+    }
+    private FieldTragets.Alliance alliance;
+    public void setAlliance(FieldTragets.Alliance alliance){
+        this.alliance = alliance;
+        if(alliance == FieldTragets.Alliance.RED){
+            ALLIANCE_ARGB = RED_ARGB;
+        }else {
+            ALLIANCE_ARGB = BLUE_ARGB;
+        }
+    }
+    private final Deque<BallColor>
+    ballQueue = new ArrayDeque<>();
     public IntakeSystem(HardwareMap hwmap){
         Intake_LeftMotor  = hwmap.get(DcMotorEx.class, "Intake_LeftMotor");
         Intake_RightMotor = hwmap.get(DcMotorEx.class,"Intake_RightMotor");
@@ -64,11 +92,25 @@ public class IntakeSystem {
         boolean currentlyDetected = distanceIntakeSensor < INTAKE_DISTANCE_TRESHOLD;
 
         if(state == IntakeState.INTAKING && currentlyDetected && !wasBallDetected){
-            pendingBallCount++;
+            if(colorSensor.argb() == ALLIANCE_ARGB || colorSensor.argb() == YELLOW_ARGB){
+                pendingBallCount++;
+            }else {
+                Outtake();
+            }
         }else if(state == IntakeState.OUTTAKING && !currentlyDetected && wasBallDetected){
             pendingBallCount--;
         }
         wasBallDetected = currentlyDetected;
+
+        if (state == IntakeState.INTAKING){
+            if(colorSensor.argb() == RED_ARGB){
+                ballQueue.addLast(BallColor.RED);
+            }else if(colorSensor.argb() == BLUE_ARGB){
+                ballQueue.addLast(BallColor.BLUE);
+            } else if (colorSensor.argb() == YELLOW_ARGB) {
+                ballQueue.addLast(BallColor.YELLOW);
+            }
+        }
     }
 
     public int consumeBallCountChange(){
@@ -79,13 +121,13 @@ public class IntakeSystem {
 
 
 
-    public void EngagePTO(){
+    public void engagePTO(){
         PTOServoRight.setPosition(ENGAGE_PTO_POSITION);
         PTOServoLeft.setPosition(ENGAGE_PTO_POSITION);
         isPTOEngaged = true;
     }
 
-    public void DisengagePTO(){
+    public void disengagePTO(){
         PTOServoRight.setPosition(DISENGAGE_PTO_POSITON);
         PTOServoLeft.setPosition(DISENGAGE_PTO_POSITON);
         isPTOEngaged = false;
@@ -106,6 +148,15 @@ public class IntakeSystem {
         state = IntakeState.IDLE;
         Intake_LeftMotor.setPower(0);
         Intake_RightMotor.setPower(0);
+    }
+
+    public void Feed(){
+        engagePTO();
+        Intake();
+    }
+    public void stopFeeding(){
+        stopIntake();
+        disengagePTO();
     }
 
     public void rampUp(){
