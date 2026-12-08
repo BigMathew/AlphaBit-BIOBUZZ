@@ -4,6 +4,7 @@ import static org.firstinspires.ftc.teamcode.drive.ConstantValues.INTAKE_DISTANC
 import static org.firstinspires.ftc.teamcode.drive.ConstantValues.RAMP_DOWN_POSITION;
 import static org.firstinspires.ftc.teamcode.drive.ConstantValues.RAMP_UP_POSITION;
 
+import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.hardware.ColorSensor;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -13,6 +14,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+@Configurable
 
 public class IntakeSystem {
 
@@ -23,7 +25,11 @@ public class IntakeSystem {
 
     Servo RampServoRight;
     Servo RampServoLeft;
+    Servo PTOServoLeft;
+    Servo PTOServoRight;
 
+    public static double ENGAGE_PTO_POSITION = 1;
+    public static double DISENGAGE_PTO_POSITON = 0;
     public enum IntakeState{
         IDLE,
         INTAKING,
@@ -35,6 +41,8 @@ public class IntakeSystem {
         Intake_RightMotor = hwmap.get(DcMotorEx.class,"Intake_RightMotor");
         RampServoLeft = hwmap.get(Servo.class,"RampServoLeft");
         RampServoRight = hwmap.get(Servo.class, "RampServoRight");
+        PTOServoLeft = hwmap.get(Servo.class, "PTOServoLeft");
+        PTOServoRight = hwmap.get(Servo.class, "PTOServoRight");
         intakeDistanceSensor = hwmap.get(DistanceSensor.class, "IntakeDistanceSensor");
         colorSensor = hwmap.get(ColorSensor.class, "ColorSensor");
 
@@ -49,6 +57,7 @@ public class IntakeSystem {
     boolean wasBallDetected;
     boolean RampUp;
     int pendingBallCount = 0;
+    boolean isPTOEngaged;
 
     public void update(){
         distanceIntakeSensor =  intakeDistanceSensor.getDistance(DistanceUnit.CM);
@@ -70,6 +79,17 @@ public class IntakeSystem {
 
 
 
+    public void EngagePTO(){
+        PTOServoRight.setPosition(ENGAGE_PTO_POSITION);
+        PTOServoLeft.setPosition(ENGAGE_PTO_POSITION);
+        isPTOEngaged = true;
+    }
+
+    public void DisengagePTO(){
+        PTOServoRight.setPosition(DISENGAGE_PTO_POSITON);
+        PTOServoLeft.setPosition(DISENGAGE_PTO_POSITON);
+        isPTOEngaged = false;
+    }
     public void Intake(){
         state = IntakeState.INTAKING;
         Intake_LeftMotor.setPower(1);
@@ -98,6 +118,14 @@ public class IntakeSystem {
         RampUp = false;
         RampServoRight.setPosition(RAMP_DOWN_POSITION);
         RampServoLeft.setPosition(RAMP_DOWN_POSITION);
+    }
+
+    public void toggleRamp(){
+        if(RampUp){
+            rampDown();
+        }else{
+            rampUp();
+        }
     }
 
 }

@@ -69,13 +69,17 @@ public class Robot {
 
         ballCount = Math.max(0,Math.min(4,ballCount+ballCountChange));
 
-        if(gamepad.rightTriggerWasPressed() && ballCount<4 && state == RobotState.IDLE){
+        if(gamepad.leftTriggerWasPressed() && ballCount<4 && state == RobotState.IDLE){
             intake.Intake();
             state = RobotState.INTAKING;
         }
-        if((gamepad.rightTriggerWasReleased() && state == RobotState.INTAKING) || ballCount >= 4){
+        if((gamepad.leftTriggerWasPressed() && state == RobotState.INTAKING) || ballCount >= 4){
             intake.stopIntake();
             state = RobotState.IDLE;
+        }
+
+        if(gamepad.leftBumperWasPressed()){
+            intake.toggleRamp();
         }
 
     }
