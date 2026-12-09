@@ -2,12 +2,12 @@ package org.firstinspires.ftc.teamcode.drive.Subsystems.FlyWheelSetup;
 
 
 import com.bylazar.configurables.annotations.Configurable;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-
+@Disabled
 @Configurable
 @TeleOp
-//@Disabled
 
 public class kPTuner extends OpMode {
     Flywheel flywheel = new Flywheel();

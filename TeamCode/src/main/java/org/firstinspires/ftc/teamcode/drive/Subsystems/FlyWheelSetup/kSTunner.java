@@ -1,11 +1,12 @@
 package org.firstinspires.ftc.teamcode.drive.Subsystems.FlyWheelSetup;
 
 import com.bylazar.configurables.annotations.Configurable;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 @TeleOp
 @Configurable
-//@Disabled
+@Disabled
 
 public class kSTunner extends OpMode {
     // sa sa fie kS pana cand aproape porneste de pe loc da nu chiar aproape e acolo

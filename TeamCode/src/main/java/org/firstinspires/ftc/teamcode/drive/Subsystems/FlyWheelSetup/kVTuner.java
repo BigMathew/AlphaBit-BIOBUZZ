@@ -1,12 +1,13 @@
 package org.firstinspires.ftc.teamcode.drive.Subsystems.FlyWheelSetup;
 
 import com.bylazar.configurables.annotations.Configurable;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 @Configurable
 @TeleOp
-//@Disabled
+@Disabled
 public class kVTuner extends OpMode {
     //sa fie pana cand ajunge la rpm dorit fara kP sa il mentina acolo
     Flywheel flywheel = new Flywheel();
