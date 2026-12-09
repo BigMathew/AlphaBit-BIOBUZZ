@@ -64,7 +64,7 @@ public class IntakeSystem {
         Intake_RightMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
     }
-    double distanceIntakeSensor;
+    public double distanceIntakeSensor;
     boolean wasBallDetected;
     boolean RampUp;
     int pendingBallCount = 0;

@@ -57,7 +57,7 @@ public class Shooter {
                     state = ShooterState.FEEDING;
                 }
             case FEEDING:
-                if()
+                break;//todo fix shooting
         }
     }
 

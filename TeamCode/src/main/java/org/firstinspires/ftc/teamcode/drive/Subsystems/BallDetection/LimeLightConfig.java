@@ -87,7 +87,7 @@ public class LimeLightConfig {
         boolean ballVisible = llResult != null && llResult.isValid()
                 && llResult.getStaleness() < 200 && llResult.getPipelineIndex() == 1;
 
-        double intakeDistance = intakeSystem != null ? intakeSystem.getDistance() : 0.0;
+        double intakeDistance = intakeSystem != null ? intakeSystem.distanceIntakeSensor : 0.0;
 
         boolean ballInIntake = intakeDistance > 0 && intakeDistance < DISTANCE_TRESHHOLD;
 
