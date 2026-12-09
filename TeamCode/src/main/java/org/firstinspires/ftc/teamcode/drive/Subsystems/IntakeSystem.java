@@ -4,6 +4,8 @@ import static org.firstinspires.ftc.teamcode.drive.ConstantValues.INTAKE_DISTANC
 import static org.firstinspires.ftc.teamcode.drive.ConstantValues.RAMP_DOWN_POSITION;
 import static org.firstinspires.ftc.teamcode.drive.ConstantValues.RAMP_UP_POSITION;
 
+import android.app.backup.BackupAgent;
+
 import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.hardware.ColorSensor;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -15,6 +17,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.drive.FieldTragets;
+import org.firstinspires.ftc.teamcode.drive.Robot;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -33,12 +36,6 @@ public class IntakeSystem {
     Servo PTOServoLeft;
     Servo PTOServoRight;
 
-    public static double RED_ARGB = 0;
-    public static double BLUE_ARGB = 1;
-    public static double ALLIANCE_ARGB;
-    public static double YELLOW_ARGB = 2;
-
-
 
     public static double ENGAGE_PTO_POSITION = 1;
     public static double DISENGAGE_PTO_POSITON = 0;
@@ -48,22 +45,8 @@ public class IntakeSystem {
         OUTTAKING
     }
     private IntakeState state = IntakeState.IDLE;
+    private IntakeState stateBeforeReject = IntakeState.IDLE;
 
-    public enum BallColor{
-        ALLIANCE,
-        YELLOW
-    }
-    private FieldTragets.Alliance alliance;
-    public void setAlliance(FieldTragets.Alliance alliance){
-        this.alliance = alliance;
-        if(alliance == FieldTragets.Alliance.RED){
-            ALLIANCE_ARGB = RED_ARGB;
-        }else {
-            ALLIANCE_ARGB = BLUE_ARGB;
-        }
-    }
-    private final Deque<BallColor>
-    ballQueue = new ArrayDeque<>();
     public IntakeSystem(HardwareMap hwmap){
         Intake_LeftMotor  = hwmap.get(DcMotorEx.class, "Intake_LeftMotor");
         Intake_RightMotor = hwmap.get(DcMotorEx.class,"Intake_RightMotor");
@@ -85,34 +68,83 @@ public class IntakeSystem {
     boolean wasBallDetected;
     boolean RampUp;
     int pendingBallCount = 0;
+    private boolean rejectingBall = false;
     boolean isPTOEngaged;
+    private  FieldTragets.Alliance alliance;
+
+    public void setAlliance(FieldTragets.Alliance alliance) {
+        this.alliance = alliance;
+    }
 
     public void update(){
         distanceIntakeSensor =  intakeDistanceSensor.getDistance(DistanceUnit.CM);
         boolean currentlyDetected = distanceIntakeSensor < INTAKE_DISTANCE_TRESHOLD;
 
-        if(state == IntakeState.INTAKING && currentlyDetected && !wasBallDetected){
-            if(colorSensor.argb() == ALLIANCE_ARGB || colorSensor.argb() == YELLOW_ARGB){
-                pendingBallCount++;
-            }else {
-                Outtake();
+        if (state == IntakeState.INTAKING){
+            if(currentlyDetected && !wasBallDetected){
+                handleNewBall();
             }
-        }else if(state == IntakeState.OUTTAKING && !currentlyDetected && wasBallDetected){
-            pendingBallCount--;
+            if(Robot.ballQueue.size()>=4){
+                stopIntake();
+            }
+        }
+
+        if(state == IntakeState.INTAKING && rejectingBall){
+            if(!currentlyDetected && wasBallDetected){
+                rejectingBall = false;
+
+                if(stateBeforeReject == IntakeState.INTAKING){
+                    Intake();
+                }else{
+                    stopIntake();
+                }
+            }
         }
         wasBallDetected = currentlyDetected;
+    }
 
-        if (state == IntakeState.INTAKING){
-            if(colorSensor.argb() == RED_ARGB){
-                ballQueue.addLast(BallColor.RED);
-            }else if(colorSensor.argb() == BLUE_ARGB){
-                ballQueue.addLast(BallColor.BLUE);
-            } else if (colorSensor.argb() == YELLOW_ARGB) {
-                ballQueue.addLast(BallColor.YELLOW);
-            }
+    private void handleNewBall(){
+        if(Robot.ballQueue.size() >=4){
+            stopIntake();
+            return;
+        }
+        FieldTragets.BallColor color = classifyBall();
+
+        if(color == FieldTragets.BallColor.YELLOW || isAllianceColor(color)){
+            Robot.ballQueue.addLast(color);
+            pendingBallCount++;
+        }else if(isOppositeAllianceColor(color)){
+            stateBeforeReject = state;
+            rejectingBall = true;
+            Outtake();
         }
     }
 
+    private FieldTragets.BallColor classifyBall(){
+        int argb = colorSensor.argb();
+        if(argb == Robot.YELLOW_ARGB){
+            return FieldTragets.BallColor.YELLOW;
+        }
+
+        if (alliance == FieldTragets.Alliance.RED){
+            if (argb == Robot.RED_ARGB) return FieldTragets.BallColor.RED;
+            if (argb == Robot.BLUE_ARGB) return FieldTragets.BallColor.BLUE;
+        } else if (alliance == FieldTragets.Alliance.BLUE) {
+            if (argb == Robot.BLUE_ARGB) return FieldTragets.BallColor.BLUE;
+            if (argb == Robot.RED_ARGB) return FieldTragets.BallColor.RED;
+        }
+        return FieldTragets.BallColor.UNKNOWN;
+
+    }
+
+    private boolean isAllianceColor(FieldTragets.BallColor color) {
+        return (alliance == FieldTragets.Alliance.RED && color == FieldTragets.BallColor.RED)
+                || (alliance == FieldTragets.Alliance.BLUE && color == FieldTragets.BallColor.BLUE);
+    }
+    private boolean isOppositeAllianceColor(FieldTragets.BallColor color) {
+        return (alliance == FieldTragets.Alliance.RED && color == FieldTragets.BallColor.BLUE)
+                || (alliance == FieldTragets.Alliance.BLUE && color == FieldTragets.BallColor.RED);
+    }
     public int consumeBallCountChange(){
         int change  = pendingBallCount;
         pendingBallCount = 0;

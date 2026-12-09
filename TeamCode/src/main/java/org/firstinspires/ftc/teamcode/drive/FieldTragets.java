@@ -18,6 +18,12 @@ public class FieldTragets {
         TOP,
         BOTTOM
     }
+    public enum BallColor{
+        RED,
+        BLUE,
+        YELLOW,
+        UNKNOWN
+    }
 
     public static Point getBasket(Alliance alliance, Basket basket){
         if(alliance == Alliance.RED){

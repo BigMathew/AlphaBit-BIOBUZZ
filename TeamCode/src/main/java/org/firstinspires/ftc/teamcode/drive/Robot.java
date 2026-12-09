@@ -11,6 +11,9 @@ import org.firstinspires.ftc.teamcode.drive.Subsystems.IntakeSystem;
 import org.firstinspires.ftc.teamcode.drive.Subsystems.Shooter;
 import org.firstinspires.ftc.teamcode.drive.Subsystems.Turret;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
+
 public class Robot {
 
     public Drive drive;
@@ -36,9 +39,13 @@ public class Robot {
 
     private FieldTragets.Alliance alliance;
 
+    public static double RED_ARGB = 0;
+    public static double BLUE_ARGB = 1;
+    public static double ALLIANCE_ARGB;
+    public static double YELLOW_ARGB = 2;
+
     public void setAlliance(FieldTragets.Alliance alliance){
         this.alliance = alliance;
-        intake.setAlliance(alliance);
     }
 
     public enum RobotState {
@@ -47,7 +54,14 @@ public class Robot {
         SHOOTING,
     }
     private RobotState state = RobotState.IDLE;
+
+
+    public static final Deque<FieldTragets.BallColor> ballQueue = new ArrayDeque<>();
+    private static int MAX_BALLS = 4;
     int ballCount;
+    public int getBallCount(){
+        return  ballQueue.size();
+    }
 
     public void run(){
         drive.run();
@@ -63,8 +77,6 @@ public class Robot {
         );
         shooter.update();
         intake.update();
-
-
 
 
         int ballCountChange = intake.consumeBallCountChange() - shooter.consumeBallCountChange();
