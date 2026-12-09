@@ -19,6 +19,12 @@ apply from: '../build.dependencies.gradle'
 android {
     namespace = 'org.firstinspires.ftc.teamcode'
 
+    // Optional setup APK while the rest of the robot code is being developed.
+    // Build with -PpedroSetupOnly=true to include just the Pedro package.
+    if (project.findProperty('pedroSetupOnly') == 'true') {
+        sourceSets.main.java.setIncludes(['org/firstinspires/ftc/teamcode/pedro/**'])
+    }
+
     packagingOptions {
         jniLibs.useLegacyPackaging true
     }

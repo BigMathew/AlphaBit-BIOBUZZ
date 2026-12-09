@@ -4,6 +4,15 @@ repositories {
     maven {url 'https://repo.dairy.foundation/releases/'    }
 }
 
+// JSpecify's runtime @NullMarked annotation targets Java 9's MODULE element.
+// Android 7 on the Control Hub cannot reflect on it during FTC class scanning.
+// Keep it available to the compiler, but do not package it in the robot app.
+configurations.configureEach {
+    if (name.endsWith('RuntimeClasspath')) {
+        exclude group: 'org.jspecify', module: 'jspecify'
+    }
+}
+
 dependencies {
     implementation 'org.firstinspires.ftc:Inspection:12.0.0'
     implementation 'org.firstinspires.ftc:Blocks:12.0.0'
@@ -18,7 +27,9 @@ dependencies {
     implementation 'com.pedropathing:revhub:3.0.2'
     implementation 'com.pedropathing:tuning:1.0.3'
 
-    implementation "com.bylazar:fullpanels:1.0.12"
+    // Keep existing @Configurable imports compilable without starting Panels'
+    // servers, which cause a BindException with this Sloth/AutoTune setup.
+    compileOnly "com.bylazar:fullpanels:1.0.12"
 
     implementation 'com.acmerobotics.slothboard:dashboard:0.3.2+0.6.0'
 
