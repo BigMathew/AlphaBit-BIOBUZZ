@@ -42,7 +42,8 @@ public class IntakeSystem {
     public enum IntakeState{
         IDLE,
         INTAKING,
-        OUTTAKING
+        OUTTAKING,
+        FEEDING
     }
     private IntakeState state = IntakeState.IDLE;
     private IntakeState stateBeforeReject = IntakeState.IDLE;
@@ -67,7 +68,6 @@ public class IntakeSystem {
     public double distanceIntakeSensor;
     boolean wasBallDetected;
     boolean RampUp;
-    int pendingBallCount = 0;
     private boolean rejectingBall = false;
     boolean isPTOEngaged;
     private  FieldTragets.Alliance alliance;
@@ -89,7 +89,7 @@ public class IntakeSystem {
             }
         }
 
-        if(state == IntakeState.INTAKING && rejectingBall){
+        if(state == IntakeState.OUTTAKING && rejectingBall){
             if(!currentlyDetected && wasBallDetected){
                 rejectingBall = false;
 
@@ -112,7 +112,7 @@ public class IntakeSystem {
 
         if(color == FieldTragets.BallColor.YELLOW || isAllianceColor(color)){
             Robot.ballQueue.addLast(color);
-            pendingBallCount++;
+
         }else if(isOppositeAllianceColor(color)){
             stateBeforeReject = state;
             rejectingBall = true;
@@ -144,11 +144,6 @@ public class IntakeSystem {
     private boolean isOppositeAllianceColor(FieldTragets.BallColor color) {
         return (alliance == FieldTragets.Alliance.RED && color == FieldTragets.BallColor.BLUE)
                 || (alliance == FieldTragets.Alliance.BLUE && color == FieldTragets.BallColor.RED);
-    }
-    public int consumeBallCountChange(){
-        int change  = pendingBallCount;
-        pendingBallCount = 0;
-        return change;
     }
 
 
