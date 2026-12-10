@@ -30,7 +30,7 @@ public class Turret {
         RightTurret_Servo = hwmap.get(Servo.class, "RightServo");
         LeftTurret_Servo = hwmap.get(Servo.class, "LeftServo");
 
-        RightTurret_Servo.setDirection(Servo.Direction.REVERSE);
+        RightTurret_Servo.setDirection(Servo.Direction.FORWARD);
         LeftTurret_Servo.setDirection(Servo.Direction.FORWARD);
     }
 
