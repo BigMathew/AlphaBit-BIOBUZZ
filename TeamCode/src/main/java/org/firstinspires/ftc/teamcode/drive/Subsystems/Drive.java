@@ -47,6 +47,8 @@ public class Drive {
         }
 
         if (follower != null && follower.pose() != null) {
+            follower.update();
+
             headingAngle = Math.toDegrees(follower.pose().heading());//rad
             headingAngle = (headingAngle % 360 + 360) % 360;//deg
 
@@ -57,8 +59,6 @@ public class Drive {
                 robotVelocity = Math.abs(follower.velocity().vx) + Math.abs(follower.velocity().vy);
                 robotStationary = robotVelocity < VELOCITY_TRESHOLD;
             }
-
-            follower.update();
         }
     }
 
