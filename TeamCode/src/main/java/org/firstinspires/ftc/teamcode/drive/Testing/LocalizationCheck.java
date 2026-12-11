@@ -9,7 +9,7 @@ import com.qualcomm.robotcore.util.RobotLog;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 /** Reads only the Pinpoint; no drivetrain or mechanisms are powered. */
-@TeleOp(name = "Pedro Localization Check", group = "Pedro")
+@TeleOp(name = "[TEST] Pedro Localization Check", group = "Testing")
 public class LocalizationCheck extends LinearOpMode {
     @Override
     public void runOpMode() throws InterruptedException {

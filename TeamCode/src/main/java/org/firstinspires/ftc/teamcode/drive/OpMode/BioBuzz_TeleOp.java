@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.drive.Subsystems.Drive;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
-@TeleOp
+@TeleOp(name = "[COMP] Main TeleOp", group = "Competition")
 public class BioBuzz_TeleOp extends LinearOpMode {
 
     public Follower follower;

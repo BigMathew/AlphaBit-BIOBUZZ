@@ -10,7 +10,7 @@ import com.qualcomm.robotcore.hardware.Servo;
  * position with DPad buttons, and displaying telemetry feedback.
  */
 
-@TeleOp(name = "Servo Reset Position", group = "Testing")
+@TeleOp(name = "[TEST] Servo Test", group = "Testing")
 public class ServoTest extends LinearOpMode {
 
     // Configurable servo hardware map name
