@@ -74,9 +74,7 @@ public class Shooter {
     }
 
     public void updateFlywheelController(){
-        if(state == ShooterState.IDLE ||
-                state == ShooterState.FAULT ||
-                targetFlyWheelRPM <=0){
+        if(state == ShooterState.IDLE || state == ShooterState.FAULT || targetFlyWheelRPM <=0){
 
                 Shooter_Motor1.setPower(0);
                 Shooter_Motor2.setPower(0);
@@ -84,9 +82,39 @@ public class Shooter {
         setRpm(targetFlyWheelRPM);
     }
     public void updateHoodController(){
+        hoodSolutionValid = false;
+
+        if(state == ShooterState.IDLE || state == ShooterState.CALCULATING|| state == ShooterState.FAULT){
+            return;
+        }
+
+        double delta = calculateDelta(targetDistance,getRpm());
+
+        if(!Double.isFinite(delta) || delta<0){
+            return;
+        }
+
+        double alpha = calculateAlpha();
+
+        if(!Double.isFinite(alpha) ||
+            alpha<73.3 || alpha >85){
+            return;
+        }
+
+        double servoPosition = angleToServoPos(alpha);
+        if(!Double.isFinite(servoPosition) || servoPosition<0 || servoPosition > 1){
+            return;
+        }
+
+        hoodAngle = alpha;
+
+        Hood_Servo.setPosition(servoPosition);
+
+        hoodSolutionValid = true;
 
     }
     double K_Constant;
+    private boolean hoodSolutionValid = false;
     public void updateStateMachine(){
         switch (state){
             case IDLE:
@@ -114,11 +142,8 @@ public class Shooter {
                 }
                 break;
             case TRACKING:
-                setRpm(targetFlyWheelRPM);
-                if(calculateDelta() > 0 && calculateAlpha()>73.3 && calculateAlpha() < 85){
-                    Hood_Servo.setPosition(angleToServoPos(calculateAlpha()));
+                if(hoodSolutionValid){
                     state = ShooterState.FEEDING;
-                    break;
                 }
                 break;
             case FEEDING:
@@ -142,10 +167,12 @@ public class Shooter {
         targetDistance = distance;
     }
 
-    public double calculateDelta(){
+    public double calculateDelta( double distance, double rpm ){//targetDistance & getRPM();
         return 0;//todo add delata calcualtion
     }
     public double calculateAlpha(){
+
+
         return 1;//todo add alpha calculation
     }
     public ShooterState getState() {
@@ -163,13 +190,18 @@ public class Shooter {
     }
 
     public void setRpm(double goalRPM){
+        double currentRPM = getRpm();
+
         double feedForward = (kV * goalRPM) + kS;
-        double error = goalRPM - getRpm();
+        double error = goalRPM - currentRPM;
         double feedBack = error * kP;
 
+        double power = feedForward + feedBack;
 
-        Shooter_Motor1.setPower(feedForward + feedBack);
-        Shooter_Motor2.setPower(feedForward + feedBack);
+        power = Math.max(0,Math.min(1,power));
+
+        Shooter_Motor1.setPower(power);
+        Shooter_Motor2.setPower(power);
     }
 
     public void stopFlywheel(){
@@ -184,10 +216,16 @@ public class Shooter {
     }
 
 
-    public void onShootCompleted(){    //call on every ball that has left the robot
+    public void onShootCompleted(){
         Robot.ballQueue.pollFirst();
         feedStarted = false;
-        state = ShooterState.IDLE;
+        if(ShootRequested && !Robot.ballQueue.isEmpty()){
+            state = ShooterState.CALCULATING;
+        }else{
+            ShootRequested = false;
+            stopFlywheel();
+            state = ShooterState.IDLE;
+        }
     }
 
 
