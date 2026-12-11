@@ -26,7 +26,7 @@ public class BioBuzz_TeleOp extends LinearOpMode {
         robot = new Robot(hardwareMap,follower,gamepad1);
 
         while (opModeInInit()){
-
+            robot.initServos();
             if(gamepad1.dpadLeftWasPressed() || gamepad2.dpadLeftWasPressed()){
                 selectedAlliance = FieldTragets.Alliance.RED;
             }else if(gamepad1.dpadRightWasPressed() || gamepad2.dpadRightWasPressed()){

@@ -78,6 +78,7 @@ public class Shooter {
 
                 Shooter_Motor1.setPower(0);
                 Shooter_Motor2.setPower(0);
+                return;
         }
         setRpm(targetFlyWheelRPM);
     }
@@ -162,6 +163,36 @@ public class Shooter {
                 break;
         }
     }
+
+    public boolean canInterupt() {
+        switch (state) {
+            case IDLE:
+            case CALCULATING:
+            case TRACKING:
+                return true;
+
+            case FEEDING:
+                return !feedStarted;
+
+            case VERIFYING_SHOT:
+            case FAULT:
+                return false;
+
+            default:
+                return false;
+        }
+    }
+
+    public void cancelShooting(){
+        if(!canInterupt()){
+            return;
+        }
+        ShootRequested = false;
+        feedStarted = false;
+        stopFlywheel();
+        state = ShooterState.IDLE;
+    }
+
     public double targetDistance;
     public void setDistance(double distance){
         targetDistance = distance;

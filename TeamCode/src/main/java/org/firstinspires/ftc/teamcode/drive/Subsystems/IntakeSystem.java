@@ -4,8 +4,6 @@ import static org.firstinspires.ftc.teamcode.drive.ConstantValues.INTAKE_DISTANC
 import static org.firstinspires.ftc.teamcode.drive.ConstantValues.RAMP_DOWN_POSITION;
 import static org.firstinspires.ftc.teamcode.drive.ConstantValues.RAMP_UP_POSITION;
 
-import android.app.backup.BackupAgent;
-
 import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.hardware.ColorSensor;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -36,9 +34,15 @@ public class IntakeSystem {
     Servo PTOServoLeft;
     Servo PTOServoRight;
 
+    public static double INIT_RIGHT_RAMP_SERVO_POSITION = 0;
+    public static double INIT_LEFT_RAMP_SERVO_POSITION = 0;
+    public static double INIT_RIGHT_PTO_SERVO_POSITION = 0;//todo set init positions
+    public static double INIT_LEFT_PTO_SERVO_POSITION = 0;
+
 
     public static double ENGAGE_PTO_POSITION = 1;
     public static double DISENGAGE_PTO_POSITON = 0;
+
     public enum IntakeState{
         IDLE,
         INTAKING,
@@ -80,43 +84,31 @@ public class IntakeSystem {
         distanceIntakeSensor =  intakeDistanceSensor.getDistance(DistanceUnit.CM);
         boolean currentlyDetected = distanceIntakeSensor < INTAKE_DISTANCE_TRESHOLD;
 
-        if (state == IntakeState.INTAKING){
-            if(currentlyDetected && !wasBallDetected){
+        if (state == IntakeState.INTAKING || state == IntakeState.FEEDING) {
+            if (currentlyDetected && !wasBallDetected) {
                 handleNewBall();
             }
-            if(Robot.ballQueue.size()>=4){
-                stopIntake();
-            }
+        }
+        if(state == IntakeState.INTAKING && Robot.ballQueue.size()>=4) {
+            stopIntake();
         }
 
-        if(state == IntakeState.OUTTAKING && rejectingBall){
-            if(!currentlyDetected && wasBallDetected){
-                rejectingBall = false;
-
-                if(stateBeforeReject == IntakeState.INTAKING){
-                    Intake();
-                }else{
-                    stopIntake();
-                }
-            }
-        }
         wasBallDetected = currentlyDetected;
     }
 
     private void handleNewBall(){
-        if(Robot.ballQueue.size() >=4){
-            stopIntake();
-            return;
-        }
         FieldTragets.BallColor color = classifyBall();
 
+        if(isOppositeAllianceColor(color)){
+            rejectionRequested = true;
+            return;
+        }
+
+        if(Robot.ballQueue.size()>=4){
+            return;
+        }
         if(color == FieldTragets.BallColor.YELLOW || isAllianceColor(color)){
             Robot.ballQueue.addLast(color);
-
-        }else if(isOppositeAllianceColor(color)){
-            stateBeforeReject = state;
-            rejectingBall = true;
-            Outtake();
         }
     }
 
@@ -146,8 +138,38 @@ public class IntakeSystem {
                 || (alliance == FieldTragets.Alliance.BLUE && color == FieldTragets.BallColor.RED);
     }
 
+    private boolean rejectionRequested = false;
+
+    public boolean isRejectionRequested(){
+        return rejectionRequested;
+    }
+
+    public void clearRejectionRequested(){
+        rejectionRequested = false;
+    }
+
+    public boolean hasValidBallAtIntake(){
+        if(distanceIntakeSensor>=INTAKE_DISTANCE_TRESHOLD){
+            return false;
+        }
+
+        FieldTragets.BallColor color = classifyBall();
+
+        return color == FieldTragets.BallColor.YELLOW || isAllianceColor(color);
+    }
+
+    public boolean isIntakeClear(){
+        return Double.isFinite(distanceIntakeSensor) && distanceIntakeSensor>=INTAKE_DISTANCE_TRESHOLD;
+    }
 
 
+    public void initIntakeServos(){
+        RampServoLeft.setPosition(INIT_LEFT_RAMP_SERVO_POSITION);
+        RampServoRight.setPosition(INIT_RIGHT_RAMP_SERVO_POSITION);
+
+        PTOServoLeft.setPosition(INIT_LEFT_PTO_SERVO_POSITION);
+        PTOServoRight.setPosition(INIT_RIGHT_PTO_SERVO_POSITION);
+    }
     public void engagePTO(){
         PTOServoRight.setPosition(ENGAGE_PTO_POSITION);
         PTOServoLeft.setPosition(ENGAGE_PTO_POSITION);
@@ -179,7 +201,11 @@ public class IntakeSystem {
 
     public void Feed(){
         engagePTO();
-        Intake();
+
+        state = IntakeState.FEEDING;
+
+        Intake_LeftMotor.setPower(1);
+        Intake_LeftMotor.setPower(1);
     }
     public void stopFeeding(){
         stopIntake();
