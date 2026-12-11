@@ -59,7 +59,7 @@ public class Shooter {
     }
 
     public static double kV = 0;
-    public static double kS = 0;
+    public static double kS = 0;//todo need to calibrate pid controller
     public static double kP = 0;
 
     public double targetFlyWheelRPM = 0;//todo need to calculate
@@ -74,7 +74,14 @@ public class Shooter {
     }
 
     public void updateFlywheelController(){
+        if(state == ShooterState.IDLE ||
+                state == ShooterState.FAULT ||
+                targetFlyWheelRPM <=0){
 
+                Shooter_Motor1.setPower(0);
+                Shooter_Motor2.setPower(0);
+        }
+        setRpm(targetFlyWheelRPM);
     }
     public void updateHoodController(){
 
