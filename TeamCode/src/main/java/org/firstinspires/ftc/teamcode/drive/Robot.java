@@ -41,10 +41,6 @@ public class Robot {
 
     private FieldTragets.Alliance alliance;
 
-    public static double RED_ARGB = 0;
-    public static double BLUE_ARGB = 1;
-    public static double ALLIANCE_ARGB;
-    public static double YELLOW_ARGB = 2;
     private boolean feedActive = false;
 
     private boolean rejectionStarted = false;
@@ -108,8 +104,7 @@ public class Robot {
 
         coordinateShooting();
         coordinateRejection();
-
-        //<-----Intake----->
+//region intake
         boolean intakePressed = gamepad.leftTriggerWasPressed();
 
         if(intakePressed && getBallCount()<4 && state == RobotState.IDLE){
@@ -121,14 +116,13 @@ public class Robot {
             intake.stopIntake();
             state = RobotState.IDLE;
         }
-        //<---------------->
+//endregion
 
-        //<-----Ramp----->
+//region ramp
         if(gamepad.leftBumperWasPressed()){
             intake.toggleRamp();
         }
-        //<-------------->
-
+//endregion
         if(gamepad.rightTriggerWasPressed() && (state == RobotState.IDLE || state == RobotState.INTAKING)){
             if(getBallCount()>0){
                 intake.stopIntake();

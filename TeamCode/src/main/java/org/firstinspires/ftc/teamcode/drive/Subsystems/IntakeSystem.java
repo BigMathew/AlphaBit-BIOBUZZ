@@ -4,6 +4,8 @@ import static org.firstinspires.ftc.teamcode.drive.ConstantValues.INTAKE_DISTANC
 import static org.firstinspires.ftc.teamcode.drive.ConstantValues.RAMP_DOWN_POSITION;
 import static org.firstinspires.ftc.teamcode.drive.ConstantValues.RAMP_UP_POSITION;
 
+import android.graphics.Color;
+
 import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.hardware.ColorSensor;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -16,6 +18,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.drive.FieldTragets;
 import org.firstinspires.ftc.teamcode.drive.Robot;
+import org.firstinspires.ftc.teamcode.drive.Testing.SensorTest;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -38,6 +41,20 @@ public class IntakeSystem {
     public static double INIT_LEFT_RAMP_SERVO_POSITION = 0;
     public static double INIT_RIGHT_PTO_SERVO_POSITION = 0;//todo set init positions
     public static double INIT_LEFT_PTO_SERVO_POSITION = 0;
+
+    public static double RED_MIN_HUE = 0;
+    public static double RED_MAX_HUE = 50;
+    public static double BLUE_MIN_HUE = 185;
+    public static double BLUE_MAX_HUE = 240;
+    public static double YELLOW_HUE_MIN = 80;
+    public static double YELLOW_HUE_MAX = 100;
+    public static double MIN_SATURATION = 0.3;
+    public static double MAX_DISTANCE = 100;
+    public int red;
+    public int blue;
+    public int green;
+    float[] hsvValues = new float[3];
+
 
 
     public static double ENGAGE_PTO_POSITION = 1;
@@ -75,29 +92,52 @@ public class IntakeSystem {
     private boolean rejectingBall = false;
     boolean isPTOEngaged;
     private  FieldTragets.Alliance alliance;
+    private boolean ballProcessed = false;
+
+    private FieldTragets.BallColor detectedBall =   FieldTragets.BallColor.UNKNOWN;
 
     public void setAlliance(FieldTragets.Alliance alliance) {
         this.alliance = alliance;
     }
 
-    public void update(){
-        distanceIntakeSensor =  intakeDistanceSensor.getDistance(DistanceUnit.CM);
+    public void update() {
+
+        distanceIntakeSensor =
+                intakeDistanceSensor.getDistance(DistanceUnit.CM);
+
         boolean currentlyDetected = distanceIntakeSensor < INTAKE_DISTANCE_TRESHOLD;
 
-        if (state == IntakeState.INTAKING || state == IntakeState.FEEDING) {
-            if (currentlyDetected && !wasBallDetected) {
-                handleNewBall();
+        detectedBall = classifyBall();
+
+        if (!currentlyDetected) {
+            ballProcessed = false;
+        }
+
+        if (state == IntakeState.INTAKING ||
+                state == IntakeState.FEEDING) {
+
+            if (currentlyDetected && !ballProcessed) {
+
+                if (detectedBall != FieldTragets.BallColor.UNKNOWN) {
+
+                    handleNewBall(detectedBall);
+
+                    ballProcessed = true;
+                }
             }
         }
-        if(state == IntakeState.INTAKING && Robot.ballQueue.size()>=4) {
+
+        if (state == IntakeState.INTAKING &&
+                Robot.ballQueue.size() >= 4) {
+
             stopIntake();
         }
 
         wasBallDetected = currentlyDetected;
     }
 
-    private void handleNewBall(){
-        FieldTragets.BallColor color = classifyBall();
+    private void handleNewBall(FieldTragets.BallColor color){
+
 
         if(isOppositeAllianceColor(color)){
             rejectionRequested = true;
@@ -107,24 +147,55 @@ public class IntakeSystem {
         if(Robot.ballQueue.size()>=4){
             return;
         }
+
         if(color == FieldTragets.BallColor.YELLOW || isAllianceColor(color)){
             Robot.ballQueue.addLast(color);
         }
     }
 
+    public FieldTragets.BallColor getDetectedBall() {
+        return detectedBall;
+    }
+
     private FieldTragets.BallColor classifyBall(){
-        int argb = colorSensor.argb();
-        if(argb == Robot.YELLOW_ARGB){
+        //region color
+        red = colorSensor.red();
+        green = colorSensor.green();
+        blue = colorSensor.blue();
+
+        int maxColor = Math.max(red, Math.max(green, blue));
+        if (maxColor > 0) {
+            Color.RGBToHSV(
+                    Math.round(255f * red / maxColor),
+                    Math.round(255f * green / maxColor),
+                    Math.round(255f * blue / maxColor),
+                    hsvValues
+            );
+        } else {
+            hsvValues[0] = 0;
+            hsvValues[1] = 0;
+            hsvValues[2] = 0;
+        }
+        //endregion
+
+        if (hsvValues[1] < MIN_SATURATION) {
+            return FieldTragets.BallColor.UNKNOWN;
+        }
+
+        float hue = hsvValues[0];
+
+        if (hue >= RED_MIN_HUE && hue <= RED_MAX_HUE) {
+            return FieldTragets.BallColor.RED;
+        }
+
+        if (hue >= YELLOW_HUE_MIN && hue <= YELLOW_HUE_MAX) {
             return FieldTragets.BallColor.YELLOW;
         }
 
-        if (alliance == FieldTragets.Alliance.RED){
-            if (argb == Robot.RED_ARGB) return FieldTragets.BallColor.RED;
-            if (argb == Robot.BLUE_ARGB) return FieldTragets.BallColor.BLUE;
-        } else if (alliance == FieldTragets.Alliance.BLUE) {
-            if (argb == Robot.BLUE_ARGB) return FieldTragets.BallColor.BLUE;
-            if (argb == Robot.RED_ARGB) return FieldTragets.BallColor.RED;
+        if (hue >= BLUE_MIN_HUE && hue <= BLUE_MAX_HUE) {
+            return FieldTragets.BallColor.BLUE;
         }
+
         return FieldTragets.BallColor.UNKNOWN;
 
     }
@@ -153,9 +224,8 @@ public class IntakeSystem {
             return false;
         }
 
-        FieldTragets.BallColor color = classifyBall();
 
-        return color == FieldTragets.BallColor.YELLOW || isAllianceColor(color);
+        return detectedBall == FieldTragets.BallColor.YELLOW || isAllianceColor(detectedBall);
     }
 
     public boolean isIntakeClear(){
@@ -205,7 +275,7 @@ public class IntakeSystem {
         state = IntakeState.FEEDING;
 
         Intake_LeftMotor.setPower(1);
-        Intake_LeftMotor.setPower(1);
+        Intake_RightMotor.setPower(1);
     }
     public void stopFeeding(){
         stopIntake();
