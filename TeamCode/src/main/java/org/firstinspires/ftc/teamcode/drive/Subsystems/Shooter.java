@@ -6,7 +6,7 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
-import org.firstinspires.ftc.teamcode.drive.FieldTragets;
+import org.firstinspires.ftc.teamcode.drive.FieldTargets;
 import org.firstinspires.ftc.teamcode.drive.Robot;
 
 public class Shooter {
@@ -32,7 +32,7 @@ public class Shooter {
 
     private double hoodAngle;
 
-    private FieldTragets.BallColor currentBall;
+    private FieldTargets.BallColor currentBall;
 
     private boolean feedStarted = false;
     private double rpmBeforeFeed;
@@ -124,19 +124,19 @@ public class Shooter {
                 }
                 break;
             case CALCULATING:
-                FieldTragets.BallColor nextBall = Robot.ballQueue.peekFirst();
+                FieldTargets.BallColor nextBall = Robot.ballQueue.peekFirst();
 
                 if(nextBall == null){
                     state = ShooterState.IDLE;
                     break;
                 }
-                if(nextBall == FieldTragets.BallColor.YELLOW){
+                if(nextBall == FieldTargets.BallColor.YELLOW){
                     K_Constant = YELLOW_K_CONSTANT;
                     state = ShooterState.TRACKING;
                     break;
                 }
-                if(nextBall == FieldTragets.BallColor.RED ||
-                nextBall == FieldTragets.BallColor.BLUE){
+                if(nextBall == FieldTargets.BallColor.RED ||
+                nextBall == FieldTargets.BallColor.BLUE){
                     K_Constant = ALLIANCE_K_CONSTANT;
                     state = ShooterState.TRACKING;
                     break;

@@ -16,12 +16,8 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
-import org.firstinspires.ftc.teamcode.drive.FieldTragets;
+import org.firstinspires.ftc.teamcode.drive.FieldTargets;
 import org.firstinspires.ftc.teamcode.drive.Robot;
-import org.firstinspires.ftc.teamcode.drive.Testing.SensorTest;
-
-import java.util.ArrayDeque;
-import java.util.Deque;
 
 @Configurable
 
@@ -91,12 +87,12 @@ public class IntakeSystem {
     boolean RampUp;
     private boolean rejectingBall = false;
     boolean isPTOEngaged;
-    private  FieldTragets.Alliance alliance;
+    private  FieldTargets.Alliance alliance;
     private boolean ballProcessed = false;
 
-    private FieldTragets.BallColor detectedBall =   FieldTragets.BallColor.UNKNOWN;
+    private FieldTargets.BallColor detectedBall =   FieldTargets.BallColor.UNKNOWN;
 
-    public void setAlliance(FieldTragets.Alliance alliance) {
+    public void setAlliance(FieldTargets.Alliance alliance) {
         this.alliance = alliance;
     }
 
@@ -118,7 +114,7 @@ public class IntakeSystem {
 
             if (currentlyDetected && !ballProcessed) {
 
-                if (detectedBall != FieldTragets.BallColor.UNKNOWN) {
+                if (detectedBall != FieldTargets.BallColor.UNKNOWN) {
 
                     handleNewBall(detectedBall);
 
@@ -136,7 +132,7 @@ public class IntakeSystem {
         wasBallDetected = currentlyDetected;
     }
 
-    private void handleNewBall(FieldTragets.BallColor color){
+    private void handleNewBall(FieldTargets.BallColor color){
 
 
         if(isOppositeAllianceColor(color)){
@@ -148,16 +144,16 @@ public class IntakeSystem {
             return;
         }
 
-        if(color == FieldTragets.BallColor.YELLOW || isAllianceColor(color)){
+        if(color == FieldTargets.BallColor.YELLOW || isAllianceColor(color)){
             Robot.ballQueue.addLast(color);
         }
     }
 
-    public FieldTragets.BallColor getDetectedBall() {
+    public FieldTargets.BallColor getDetectedBall() {
         return detectedBall;
     }
 
-    private FieldTragets.BallColor classifyBall(){
+    private FieldTargets.BallColor classifyBall(){
         //region color
         red = colorSensor.red();
         green = colorSensor.green();
@@ -179,34 +175,34 @@ public class IntakeSystem {
         //endregion
 
         if (hsvValues[1] < MIN_SATURATION) {
-            return FieldTragets.BallColor.UNKNOWN;
+            return FieldTargets.BallColor.UNKNOWN;
         }
 
         float hue = hsvValues[0];
 
         if (hue >= RED_MIN_HUE && hue <= RED_MAX_HUE) {
-            return FieldTragets.BallColor.RED;
+            return FieldTargets.BallColor.RED;
         }
 
         if (hue >= YELLOW_HUE_MIN && hue <= YELLOW_HUE_MAX) {
-            return FieldTragets.BallColor.YELLOW;
+            return FieldTargets.BallColor.YELLOW;
         }
 
         if (hue >= BLUE_MIN_HUE && hue <= BLUE_MAX_HUE) {
-            return FieldTragets.BallColor.BLUE;
+            return FieldTargets.BallColor.BLUE;
         }
 
-        return FieldTragets.BallColor.UNKNOWN;
+        return FieldTargets.BallColor.UNKNOWN;
 
     }
 
-    private boolean isAllianceColor(FieldTragets.BallColor color) {
-        return (alliance == FieldTragets.Alliance.RED && color == FieldTragets.BallColor.RED)
-                || (alliance == FieldTragets.Alliance.BLUE && color == FieldTragets.BallColor.BLUE);
+    private boolean isAllianceColor(FieldTargets.BallColor color) {
+        return (alliance == FieldTargets.Alliance.RED && color == FieldTargets.BallColor.RED)
+                || (alliance == FieldTargets.Alliance.BLUE && color == FieldTargets.BallColor.BLUE);
     }
-    private boolean isOppositeAllianceColor(FieldTragets.BallColor color) {
-        return (alliance == FieldTragets.Alliance.RED && color == FieldTragets.BallColor.BLUE)
-                || (alliance == FieldTragets.Alliance.BLUE && color == FieldTragets.BallColor.RED);
+    private boolean isOppositeAllianceColor(FieldTargets.BallColor color) {
+        return (alliance == FieldTargets.Alliance.RED && color == FieldTargets.BallColor.BLUE)
+                || (alliance == FieldTargets.Alliance.BLUE && color == FieldTargets.BallColor.RED);
     }
 
     private boolean rejectionRequested = false;
@@ -225,7 +221,7 @@ public class IntakeSystem {
         }
 
 
-        return detectedBall == FieldTragets.BallColor.YELLOW || isAllianceColor(detectedBall);
+        return detectedBall == FieldTargets.BallColor.YELLOW || isAllianceColor(detectedBall);
     }
 
     public boolean isIntakeClear(){

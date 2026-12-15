@@ -4,9 +4,8 @@ import com.pedropathing.follower.Follower;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
-import org.firstinspires.ftc.teamcode.drive.FieldTragets;
+import org.firstinspires.ftc.teamcode.drive.FieldTargets;
 import org.firstinspires.ftc.teamcode.drive.Robot;
-import org.firstinspires.ftc.teamcode.drive.Subsystems.Drive;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
@@ -17,7 +16,7 @@ public class BioBuzz_TeleOp extends LinearOpMode {
 
     Robot robot;
 
-    FieldTragets.Alliance selectedAlliance;
+    FieldTargets.Alliance selectedAlliance;
     @Override
     public void runOpMode() throws InterruptedException {
 
@@ -28,11 +27,11 @@ public class BioBuzz_TeleOp extends LinearOpMode {
         while (opModeInInit()){
             robot.initServos();
             if(gamepad1.dpadLeftWasPressed() || gamepad2.dpadLeftWasPressed()){
-                selectedAlliance = FieldTragets.Alliance.RED;
+                selectedAlliance = FieldTargets.Alliance.RED;
             }else if(gamepad1.dpadRightWasPressed() || gamepad2.dpadRightWasPressed()){
-                selectedAlliance = FieldTragets.Alliance.BLUE;
+                selectedAlliance = FieldTargets.Alliance.BLUE;
             }
-            telemetry.addData("Alliance", selectedAlliance == FieldTragets.Alliance.RED ? "Red alliance" : "Blue alliance");
+            telemetry.addData("Alliance", selectedAlliance == FieldTargets.Alliance.RED ? "Red alliance" : "Blue alliance");
             telemetry.addLine("DPad Left: Red | DPad Right: Blue");
             telemetry.update();
 

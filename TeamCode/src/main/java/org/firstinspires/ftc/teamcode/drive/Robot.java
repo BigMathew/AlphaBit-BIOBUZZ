@@ -39,7 +39,7 @@ public class Robot {
     }
 
 
-    private FieldTragets.Alliance alliance;
+    private FieldTargets.Alliance alliance;
 
     private boolean feedActive = false;
 
@@ -47,7 +47,7 @@ public class Robot {
     private final ElapsedTime rejectionTimer = new ElapsedTime();
     private static double REJECTION_TIME = 0;//todo need to set the timeout
 
-    public void setAlliance(FieldTragets.Alliance alliance){
+    public void setAlliance(FieldTargets.Alliance alliance){
         this.alliance = alliance;
         intake.setAlliance(alliance);
     }
@@ -75,7 +75,7 @@ public class Robot {
     private RobotState state = RobotState.IDLE;
 
 
-    public static final Deque<FieldTragets.BallColor> ballQueue = new ArrayDeque<>();
+    public static final Deque<FieldTargets.BallColor> ballQueue = new ArrayDeque<>();
     private static int MAX_BALLS = 4;
     public int getBallCount(){
         return  ballQueue.size();
@@ -84,7 +84,7 @@ public class Robot {
     public void run(){
         drive.run();
 
-        target = FieldTragets.getBasket(alliance,getTargetBasket());
+        target = FieldTargets.getBasket(alliance,getTargetBasket());
 
         turret.aimAt(
                 drive.getPose().x(),
@@ -225,11 +225,11 @@ public class Robot {
 
 
     }
-    public FieldTragets.Basket getTargetBasket(){ // Chose Whether
+    public FieldTargets.Basket getTargetBasket(){ // Chose Whether
         if(drive.getPose().y() >72){
-            return FieldTragets.Basket.TOP;
+            return FieldTargets.Basket.TOP;
         }else{
-            return  FieldTragets.Basket.BOTTOM;
+            return  FieldTargets.Basket.BOTTOM;
         }
     }
 }

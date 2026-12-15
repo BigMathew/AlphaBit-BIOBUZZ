@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.drive;
 
 import android.graphics.Point;
 
-public class FieldTragets {
+public class FieldTargets {
 
     public static final Point RED_BASKET_TOP = new Point(57,87);
     public static final Point RED_BASKET_BOTTOM = new Point(57,54);
