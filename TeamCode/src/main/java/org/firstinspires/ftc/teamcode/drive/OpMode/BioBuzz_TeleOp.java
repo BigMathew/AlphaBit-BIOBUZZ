@@ -16,7 +16,7 @@ public class BioBuzz_TeleOp extends LinearOpMode {
 
     Robot robot;
 
-    FieldTargets.Alliance selectedAlliance;
+    FieldTargets.Alliance selectedAlliance = FieldTargets.Alliance.BLUE;
     @Override
     public void runOpMode() throws InterruptedException {
 

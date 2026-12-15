@@ -211,18 +211,17 @@ public class Robot {
             return;
         }
         boolean validBallDetected = intake.hasValidBallAtIntake();
+        boolean intakeClear = intake.isIntakeClear();
 
         boolean timerExpired = rejectionTimer.seconds() >=REJECTION_TIME;
 
-        if(validBallDetected || timerExpired){
+        if(validBallDetected || intakeClear){
             intake.stopIntake();
+            intake.clearRejectionRequested();
             rejectionStarted = false;
-            if(validBallDetected ||intake.isIntakeClear()){
-                intake.clearRejectionRequested();
-                state = RobotState.IDLE;
-            }
+            state = RobotState.IDLE;
+            return;
         }
-
 
     }
     public FieldTargets.Basket getTargetBasket(){ // Chose Whether
