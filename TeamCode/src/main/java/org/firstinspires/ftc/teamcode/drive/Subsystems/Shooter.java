@@ -18,7 +18,12 @@ public class Shooter {
 
     public static double YELLOW_K_CONSTANT = 2;//todo need to calculate
     public static double ALLIANCE_K_CONSTANT = 1;//todo need to calculate
-    public static double H_MAX;
+    public double vitezaLansare;
+    public static double H_TARGET =1.23;//m
+    private static final double MIN_ANGLE = 73.3;
+    private static final double MAX_ANGLE = 85;
+
+    public static double gravitationalAccel = 9.81;
 
     public enum ShooterState {
         IDLE,
@@ -62,7 +67,7 @@ public class Shooter {
     public static double kS = 0;//todo need to calibrate pid controller
     public static double kP = 0;
 
-    public double targetFlyWheelRPM = 0;//todo need to calculate
+    public double targetFlyWheelRPM = 0;
 
     public boolean ShootRequested = false;
 
@@ -89,17 +94,30 @@ public class Shooter {
             return;
         }
 
-        double delta = calculateDelta(targetDistance,getRpm());
+
+        vitezaLansare = calculateLaunchSpeed(K_Constant,Shooter_Motor1.getVelocity());//todo vezi daca da negativ bagi minus
+        double delta = calculateDelta(vitezaLansare,targetDistance,H_TARGET);
 
         if(!Double.isFinite(delta) || delta<0){
             return;
         }
 
-        double alpha = calculateAlpha();
+        double alpha = calculateAlpha(vitezaLansare,delta,targetDistance);
 
         if(!Double.isFinite(alpha) ||
-            alpha<73.3 || alpha >85){
+            alpha<73.3){
             return;
+        }else if(alpha>85){
+            double h_prime = (22.86
+                    *targetDistance
+                    *Math.pow(vitezaLansare,2)
+                    -gravitationalAccel
+                    *Math.pow(targetDistance,2)
+                    *131.64)
+                    /2*Math.pow(vitezaLansare,2);
+            if(h_prime>1.45){
+                return;
+            }
         }
 
         double servoPosition = angleToServoPos(alpha);
@@ -198,14 +216,23 @@ public class Shooter {
         targetDistance = distance;
     }
 
-    public double calculateDelta( double distance, double rpm ){//targetDistance & getRPM();
-        return 0;//todo add delata calcualtion
+    public double calculateDelta( double launchSpeeed ,double distance, double h ){//targetDistance & getRPM();
+        return Math.pow(launchSpeeed,4)
+                -2*gravitationalAccel
+                *h
+                *Math.pow(launchSpeeed,2)
+                -Math.pow(gravitationalAccel,2)
+                *Math.pow(distance,2);
     }
-    public double calculateAlpha(){
+     public double calculateLaunchSpeed(double k, double MotorVelocity){
+        return k*MotorVelocity;
+     }
+    public double calculateAlpha(double launchSpeed,double delta,double distance){
 
-
-        return 1;//todo add alpha calculation
-    }
+        return Math.atan(
+                (Math.pow(launchSpeed, 2) + Math.sqrt(delta))
+                        / (gravitationalAccel * distance)
+        );    }
     public ShooterState getState() {
         return state;
     }

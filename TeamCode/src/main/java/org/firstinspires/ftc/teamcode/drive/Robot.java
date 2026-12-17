@@ -93,7 +93,7 @@ public class Robot {
                 target
         );
 
-        shooter.setDistance(getTargetDistance());
+        shooter.setDistance(getTargetDistance() * 0.0254); // Pedro inches to metres
 
         intake.update();
         shooter.update();
