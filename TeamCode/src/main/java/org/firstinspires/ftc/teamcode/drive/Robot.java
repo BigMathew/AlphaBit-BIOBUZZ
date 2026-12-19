@@ -61,7 +61,7 @@ public class Robot {
     }
 
     public void initServos(){
-        turret.turretServoInit();
+        //turret.turretServoInit();
         intake.initIntakeServos();
     }
 
@@ -86,12 +86,12 @@ public class Robot {
 
         target = FieldTargets.getBasket(alliance,getTargetBasket());
 
-        turret.aimAt(
-                drive.getPose().x(),
-                drive.getPose().y(),
-                Math.toDegrees(drive.getPose().heading()),
-                target
-        );
+//        turret.aimAt(
+//                drive.getPose().x(),
+//                drive.getPose().y(),
+//                Math.toDegrees(drive.getPose().heading()),
+//                target
+//        );
 
         shooter.setDistance(getTargetDistance() * 0.0254); // Pedro inches to metres
 

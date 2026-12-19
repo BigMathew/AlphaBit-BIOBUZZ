@@ -30,13 +30,10 @@ public class IntakeSystem {
 
     Servo RampServoRight;
     Servo RampServoLeft;
-    Servo PTOServoLeft;
-    Servo PTOServoRight;
+
 
     public static double INIT_RIGHT_RAMP_SERVO_POSITION = 0;
-    public static double INIT_LEFT_RAMP_SERVO_POSITION = 0;
-    public static double INIT_RIGHT_PTO_SERVO_POSITION = 0;//todo set init positions
-    public static double INIT_LEFT_PTO_SERVO_POSITION = 0;
+    public static double INIT_LEFT_RAMP_SERVO_POSITION = 0;//todo set init positions
 
     public static double RED_MIN_HUE = 0;
     public static double RED_MAX_HUE = 50;
@@ -52,10 +49,6 @@ public class IntakeSystem {
     float[] hsvValues = new float[3];
 
 
-
-    public static double ENGAGE_PTO_POSITION = 1;
-    public static double DISENGAGE_PTO_POSITON = 0;
-
     public enum IntakeState{
         IDLE,
         INTAKING,
@@ -70,8 +63,6 @@ public class IntakeSystem {
         Intake_RightMotor = hwmap.get(DcMotorEx.class,"Intake_RightMotor");
         RampServoLeft = hwmap.get(Servo.class,"RampServoLeft");
         RampServoRight = hwmap.get(Servo.class, "RampServoRight");
-        PTOServoLeft = hwmap.get(Servo.class, "PTOServoLeft");
-        PTOServoRight = hwmap.get(Servo.class, "PTOServoRight");
         intakeDistanceSensor = hwmap.get(DistanceSensor.class, "IntakeDistanceSensor");
         colorSensor = hwmap.get(ColorSensor.class, "ColorSensor");
 
@@ -233,20 +224,8 @@ public class IntakeSystem {
         RampServoLeft.setPosition(INIT_LEFT_RAMP_SERVO_POSITION);
         RampServoRight.setPosition(INIT_RIGHT_RAMP_SERVO_POSITION);
 
-        PTOServoLeft.setPosition(INIT_LEFT_PTO_SERVO_POSITION);
-        PTOServoRight.setPosition(INIT_RIGHT_PTO_SERVO_POSITION);
-    }
-    public void engagePTO(){
-        PTOServoRight.setPosition(ENGAGE_PTO_POSITION);
-        PTOServoLeft.setPosition(ENGAGE_PTO_POSITION);
-        isPTOEngaged = true;
     }
 
-    public void disengagePTO(){
-        PTOServoRight.setPosition(DISENGAGE_PTO_POSITON);
-        PTOServoLeft.setPosition(DISENGAGE_PTO_POSITON);
-        isPTOEngaged = false;
-    }
     public void Intake(){
         state = IntakeState.INTAKING;
         Intake_LeftMotor.setPower(1);
@@ -266,8 +245,6 @@ public class IntakeSystem {
     }
 
     public void Feed(){
-        engagePTO();
-
         state = IntakeState.FEEDING;
 
         Intake_LeftMotor.setPower(1);
@@ -275,7 +252,6 @@ public class IntakeSystem {
     }
     public void stopFeeding(){
         stopIntake();
-        disengagePTO();
     }
 
     public void rampUp(){

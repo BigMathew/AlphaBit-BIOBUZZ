@@ -43,8 +43,7 @@ public class Shooter {
     private boolean feedStarted = false;
     private double rpmBeforeFeed;
 
-    public static double RPM_DROP_THRESHOLD =
-            Double.POSITIVE_INFINITY;//todo need to calculate
+    public static double RPM_DROP_THRESHOLD = 50;//todo need to calculate
 
     public Shooter(HardwareMap hwmap){
 
@@ -294,6 +293,11 @@ public class Shooter {
 
         Shooter_Motor1.setPower(power);
         Shooter_Motor2.setPower(power);
+    }
+
+    public void setRpm(double goalRPM,boolean daiPutereFraiere){
+        Shooter_Motor1.setPower(goalRPM);
+        Shooter_Motor2.setPower(goalRPM);
     }
 
     public void stopFlywheel(){

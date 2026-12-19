@@ -15,9 +15,9 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.internal.system.Dom2XmlPullBuilder;
 
 @Config
-@Disabled
+//@Disabled
 @TeleOp (name = "[TEST] Shooter Motor", group = "Testing")
-public class ShooterTest extends LinearOpMode {
+public class IntakeTest extends LinearOpMode {
 
     DcMotorEx ShooterMotor1;
     DcMotorEx ShooterMotor2;
@@ -37,10 +37,10 @@ public class ShooterTest extends LinearOpMode {
         ShooterMotor2.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
 
         ShooterMotor1.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        ShooterMotor2.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        ShooterMotor2.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
-        ShooterMotor1.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-        ShooterMotor2.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        ShooterMotor1.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        ShooterMotor2.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
         while (opModeInInit()){
 
