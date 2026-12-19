@@ -22,8 +22,9 @@ public class Shooter {
     public static double H_TARGET =1.23;//m
     private static final double MIN_ANGLE = 73.3;
     private static final double MAX_ANGLE = 85;
-
     public static double gravitationalAccel = 9.81;
+    public static double SERVO_AT_MIN_ANGLE = 0;
+    public static double SERVO_AT_MAX_ANGLE = 1;
 
     public enum ShooterState {
         IDLE,
@@ -94,8 +95,23 @@ public class Shooter {
             return;
         }
 
+        targetFlyWheelRPM = 0;
+        if (!Double.isFinite(targetDistance) || targetDistance <= 0 ||
+                !Double.isFinite(K_Constant) || K_Constant <= 0) {
+            return;
+        }
+        double goalSpeed = calculateGoalSpeed(targetDistance);
+        if (!Double.isFinite(goalSpeed) || goalSpeed <= 0) {
+            return;
+        }
+        // K converts encoder ticks/s to m/s. Keep regulating even while feeding is blocked.
+        targetFlyWheelRPM = goalSpeed / K_Constant * 60 / 28;
 
         vitezaLansare = calculateLaunchSpeed(K_Constant,Shooter_Motor1.getVelocity());//todo vezi daca da negativ bagi minus
+
+        if (!Double.isFinite(vitezaLansare) || vitezaLansare <= 0) {
+            return;
+        }
         double delta = calculateDelta(vitezaLansare,targetDistance,H_TARGET);
 
         if(!Double.isFinite(delta) || delta<0){
@@ -105,19 +121,14 @@ public class Shooter {
         double alpha = calculateAlpha(vitezaLansare,delta,targetDistance);
 
         if(!Double.isFinite(alpha) ||
-            alpha<73.3){
+            alpha<MIN_ANGLE){
             return;
         }else if(alpha>85){
-            double h_prime = (22.86
-                    *targetDistance
-                    *Math.pow(vitezaLansare,2)
-                    -gravitationalAccel
-                    *Math.pow(targetDistance,2)
-                    *131.64)
-                    /2*Math.pow(vitezaLansare,2);
+            double h_prime = calculateHprime(vitezaLansare,targetDistance);
             if(h_prime>1.45){
                 return;
             }
+            alpha = MAX_ANGLE;
         }
 
         double servoPosition = angleToServoPos(alpha);
@@ -167,6 +178,9 @@ public class Shooter {
                 break;
             case FEEDING:
                 if(!feedStarted){
+                    if(!hoodSolutionValid){
+                        state = ShooterState.TRACKING;
+                    }
                     break;
                 }
                 if(rpmBeforeFeed - getRpm() >= RPM_DROP_THRESHOLD){
@@ -229,10 +243,30 @@ public class Shooter {
      }
     public double calculateAlpha(double launchSpeed,double delta,double distance){
 
-        return Math.atan(
+        return Math.toDegrees(Math.atan(
                 (Math.pow(launchSpeed, 2) + Math.sqrt(delta))
                         / (gravitationalAccel * distance)
-        );    }
+        ));
+    }
+
+    public double calculateGoalSpeed(double distance){
+        double criticalAngle = Math.toDegrees(Math.atan2(H_TARGET + Math.hypot(distance, H_TARGET), distance));
+        if(criticalAngle > MAX_ANGLE) {
+            return Double.NaN;
+        }
+        double angle = Math.toRadians((Math.max(MIN_ANGLE, criticalAngle) + MAX_ANGLE) / 2);
+        double horizontal = distance / Math.cos(angle);
+        return Math.sqrt(gravitationalAccel * horizontal * horizontal /
+                (2 * (distance * Math.tan(angle) - H_TARGET)));
+    }
+
+    public double calculateHprime(double launchSpeed,double distance){
+        double angle = Math.toRadians(MAX_ANGLE);
+        double time = distance / (launchSpeed * Math.cos(angle));
+        return distance * Math.tan(angle) - gravitationalAccel * time * time / 2;
+
+
+    }
     public ShooterState getState() {
         return state;
     }
@@ -287,11 +321,16 @@ public class Shooter {
     }
 
 
+    public double angleToServoPos(double angle) {
 
-    public double angleToServoPos(double angle){
-        return angle/20+1;//todo calculate angle to servo pos
+        if (SERVO_AT_MIN_ANGLE == SERVO_AT_MAX_ANGLE ||
+                SERVO_AT_MIN_ANGLE < 0 || SERVO_AT_MIN_ANGLE > 1 ||
+                SERVO_AT_MAX_ANGLE < 0 || SERVO_AT_MAX_ANGLE > 1) {
+            return Double.NaN;
+        }
+        double fraction = (angle - MIN_ANGLE) / (MAX_ANGLE - MIN_ANGLE);
+        return SERVO_AT_MIN_ANGLE + fraction * (SERVO_AT_MAX_ANGLE - SERVO_AT_MIN_ANGLE);
     }
-
 
 
 }
