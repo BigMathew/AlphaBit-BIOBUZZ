@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode.pedro;
 
+import com.pedropathing.algorithm.Foresight;
+import com.pedropathing.revhub.drivetrains.Mecanum;
+import com.pedropathing.revhub.localizers.PinpointLocalizer;
 import com.pedropathing.tuning.autotune.Procedure;
 import com.pedropathing.tuning.autotune.Tuner;
 
@@ -21,12 +24,11 @@ public class Tuning {
 
     @Tuner(name = "Foresight Tuner")
     public static Procedure foresightTuner() {
-        return new ForesightTuner(Constants::createLocalizer, Constants::createDrivetrain);
+        return new ForesightTuner((hardwareMap) -> new PinpointLocalizer(hardwareMap, Constants.localizerConfig), (hardwareMap) -> new Mecanum(hardwareMap, Constants.drivetrainConfig));
     }
 
-    @Tuner(name = "Tests")
+    @Tuner(name = "Test")
     public static Procedure tests() {
-        return new Tests(Constants::createDrivetrain, Constants::createLocalizer,
-                Constants.foresightConfig == null ? null : Constants::createAlgorithm);
+        return new Tests(hardwareMap -> new Mecanum(hardwareMap, Constants.drivetrainConfig), (hardwareMap -> new PinpointLocalizer(hardwareMap, Constants.localizerConfig)), () -> new Foresight(Constants.foresightConfig));
     }
 }
