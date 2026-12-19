@@ -14,6 +14,7 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.DistanceSensor;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.drive.FieldTargets;
@@ -47,6 +48,16 @@ public class IntakeSystem {
     public int blue;
     public int green;
     float[] hsvValues = new float[3];
+    public static double BALL_DISTANCE_MAX = 57;
+
+    public static double BETWEEN_BALLS_MIN = 62;
+    public static double BETWEEN_BALLS_MAX = 82;
+
+    public static double EMPTY_DISTANCE = 100;
+    private boolean betweenBalls = false;
+
+    private FieldTargets.BallColor lastBallColor =
+            FieldTargets.BallColor.UNKNOWN;
 
 
     public enum IntakeState{
@@ -92,13 +103,60 @@ public class IntakeSystem {
         distanceIntakeSensor =
                 intakeDistanceSensor.getDistance(DistanceUnit.CM);
 
-        boolean currentlyDetected = distanceIntakeSensor < INTAKE_DISTANCE_TRESHOLD;
-
         detectedBall = classifyBall();
 
-        if (!currentlyDetected) {
+        boolean validDistance =
+                Double.isFinite(distanceIntakeSensor);
+
+        boolean currentlyDetected =
+                validDistance &&
+                        distanceIntakeSensor < BALL_DISTANCE_MAX;
+
+        boolean inBetweenBalls =
+                validDistance &&
+                        distanceIntakeSensor >= BETWEEN_BALLS_MIN &&
+                        distanceIntakeSensor <= BETWEEN_BALLS_MAX;
+
+        boolean farDistance =
+                validDistance &&
+                        distanceIntakeSensor > EMPTY_DISTANCE;
+
+        //region Ball separation
+
+        if (inBetweenBalls && ballProcessed) {
+
+            betweenBalls = true;
+
+        } else if (farDistance) {
+
+            if (detectedBall == FieldTargets.BallColor.UNKNOWN) {
+
+                // Ball has entered the robot
+                ballProcessed = false;
+                betweenBalls = false;
+                lastBallColor = FieldTargets.BallColor.UNKNOWN;
+
+            } else if (detectedBall == lastBallColor) {
+
+                // Distance sensor is looking through a hole
+                betweenBalls = false;
+
+            } else if (ballProcessed) {
+
+                // Possible next ball of a different color
+                betweenBalls = true;
+            }
+
+        } else if (currentlyDetected && betweenBalls) {
+
+            // A second ball has reached the sensor
             ballProcessed = false;
+            betweenBalls = false;
         }
+
+        //endregion
+
+        //region Ball detection
 
         if (state == IntakeState.INTAKING ||
                 state == IntakeState.FEEDING) {
@@ -109,10 +167,13 @@ public class IntakeSystem {
 
                     handleNewBall(detectedBall);
 
+                    lastBallColor = detectedBall;
                     ballProcessed = true;
                 }
             }
         }
+
+        //endregion
 
         if (state == IntakeState.INTAKING &&
                 Robot.ballQueue.size() >= 4) {
@@ -206,17 +267,17 @@ public class IntakeSystem {
         rejectionRequested = false;
     }
 
-    public boolean hasValidBallAtIntake(){
-        if(distanceIntakeSensor>=INTAKE_DISTANCE_TRESHOLD){
-            return false;
-        }
-
-
-        return detectedBall == FieldTargets.BallColor.YELLOW || isAllianceColor(detectedBall);
+    public boolean hasValidBallAtIntake() {
+        return Double.isFinite(distanceIntakeSensor)
+                && distanceIntakeSensor < BALL_DISTANCE_MAX
+                && (detectedBall == FieldTargets.BallColor.YELLOW
+                || isAllianceColor(detectedBall));
     }
 
-    public boolean isIntakeClear(){
-        return Double.isFinite(distanceIntakeSensor) && distanceIntakeSensor>=INTAKE_DISTANCE_TRESHOLD;
+    public boolean isIntakeClear() {
+        return Double.isFinite(distanceIntakeSensor)
+                && distanceIntakeSensor > EMPTY_DISTANCE
+                && detectedBall == FieldTargets.BallColor.UNKNOWN;
     }
 
 

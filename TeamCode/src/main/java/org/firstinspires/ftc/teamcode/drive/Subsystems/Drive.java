@@ -30,20 +30,27 @@ public class Drive {
 
     public void run(){
         if (gamepad != null) {
-            double forward = -gamepad.left_stick_y;
-            double lateral = gamepad.left_stick_x;
-            double turn = gamepad.right_stick_x;
 
             ///field centric
-            DrivePowers powers = ManualDrive.fieldCentric(
+//            double forward = -gamepad.left_stick_y;
+//            double lateral = gamepad.left_stick_x;
+//            double turn = gamepad.right_stick_x;
+//            DrivePowers powers = ManualDrive.fieldCentric(
+//                    -gamepad.left_stick_y,
+//                    gamepad.left_stick_x,
+//                    gamepad.right_stick_x,
+//                    follower.pose().heading()
+//            );
+
+//            follower.manual(powers);
+
+            ///Robot centric
+            ManualDrive.driveOrHold(
+                    follower,
                     -gamepad.left_stick_y,
-                    gamepad.left_stick_x,
-                    gamepad.right_stick_x,
-                    follower.pose().heading()
+                    -gamepad.left_stick_x,
+                    -gamepad.right_stick_x
             );
-
-
-            follower.manual(powers);
 
         }
 

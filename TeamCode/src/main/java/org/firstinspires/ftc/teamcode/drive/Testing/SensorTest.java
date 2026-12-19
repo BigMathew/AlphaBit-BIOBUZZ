@@ -93,6 +93,8 @@ public class SensorTest extends LinearOpMode {
             telemetry.addData("Detected Ball", ballColor);
             telemetry.addData("Ball Present", ballColor != BallColor.NONE);
 
+            telemetry.addData("Sloth test", "Version 1");
+
             telemetry.update();
         }
 

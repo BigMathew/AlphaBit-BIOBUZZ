@@ -96,7 +96,7 @@ public class Robot {
         shooter.setDistance(getTargetDistance() * 0.0254); // Pedro inches to metres
 
         intake.update();
-        shooter.update();
+        //shooter.update();
 
         if(intake.isRejectionRequested() && (state == RobotState.INTAKING || state == RobotState.IDLE) && shooter.canInterupt()){
             beginRejection();
@@ -104,7 +104,8 @@ public class Robot {
 
         coordinateShooting();
         coordinateRejection();
-//region intake
+
+        //region intake
         boolean intakePressed = gamepad.leftTriggerWasPressed();
 
         if(intakePressed && getBallCount()<4 && state == RobotState.IDLE){
@@ -116,13 +117,14 @@ public class Robot {
             intake.stopIntake();
             state = RobotState.IDLE;
         }
-//endregion
+        //endregion
 
-//region ramp
+        //region ramp
         if(gamepad.leftBumperWasPressed()){
             intake.toggleRamp();
         }
-//endregion
+        //endregion
+
         if(gamepad.rightTriggerWasPressed() && (state == RobotState.IDLE || state == RobotState.INTAKING)){
             if(getBallCount()>0){
                 intake.stopIntake();
@@ -131,6 +133,18 @@ public class Robot {
             }
         }
 
+        //region temporary debug buttons
+
+        if(gamepad.dpadLeftWasPressed()){
+            ballQueue.clear();
+        }
+        if(gamepad.rightBumperWasPressed()){
+            shooter.setRpm(0.7,false);
+        }else if(gamepad.rightBumperWasReleased()){
+            shooter.setRpm(0,false);
+
+        }
+        //endregion
     }
 
     private void coordinateShooting() {

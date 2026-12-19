@@ -294,10 +294,15 @@ public class Shooter {
         Shooter_Motor1.setPower(power);
         Shooter_Motor2.setPower(power);
     }
+    public void setRpm(double goalRPM, boolean PID){
+        double currentRPM = getRpm();
 
-    public void setRpm(double goalRPM,boolean daiPutereFraiere){
-        Shooter_Motor1.setPower(goalRPM);
-        Shooter_Motor2.setPower(goalRPM);
+        double power = goalRPM;
+
+        power = Math.max(0,Math.min(1,power));
+
+        Shooter_Motor1.setPower(power);
+        Shooter_Motor2.setPower(power);
     }
 
     public void stopFlywheel(){
