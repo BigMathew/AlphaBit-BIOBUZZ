@@ -97,6 +97,7 @@ public class Robot {
 
         intake.update();
         //shooter.update();
+        intake.graphSensors();
 
         if(intake.isRejectionRequested() && (state == RobotState.INTAKING || state == RobotState.IDLE) && shooter.canInterupt()){
             beginRejection();

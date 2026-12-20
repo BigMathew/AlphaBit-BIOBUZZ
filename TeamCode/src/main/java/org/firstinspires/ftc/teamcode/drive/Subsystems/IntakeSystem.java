@@ -6,6 +6,8 @@ import static org.firstinspires.ftc.teamcode.drive.ConstantValues.RAMP_UP_POSITI
 
 import android.graphics.Color;
 
+import com.acmerobotics.dashboard.FtcDashboard;
+import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.hardware.ColorSensor;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -24,26 +26,31 @@ import org.firstinspires.ftc.teamcode.drive.Robot;
 
 public class IntakeSystem {
 
-    DcMotorEx Intake_LeftMotor;
-    DcMotorEx Intake_RightMotor;
+    DcMotorEx Intake_LeftMotor;//lower intake
+    DcMotorEx Intake_RightMotor; //upper rung
     DistanceSensor intakeDistanceSensor;
+    DistanceSensor colorDistanceSensor;
     ColorSensor colorSensor;
 
     Servo RampServoRight;
     Servo RampServoLeft;
 
 
-    public static double INIT_RIGHT_RAMP_SERVO_POSITION = 0;
-    public static double INIT_LEFT_RAMP_SERVO_POSITION = 0;//todo set init positions
+    public static double INIT_RIGHT_RAMP_SERVO_POSITION = 0.625;
+    public static double INIT_LEFT_RAMP_SERVO_POSITION = 0.625;
 
     //region color
     public static double RED_MIN_HUE = 0;
     public static double RED_MAX_HUE = 50;
     public static double BLUE_MIN_HUE = 185;
     public static double BLUE_MAX_HUE = 240;
-    public static double YELLOW_HUE_MIN = 80;
-    public static double YELLOW_HUE_MAX = 100;
+    public static double YELLOW_HUE_MIN = 75;
+    public static double YELLOW_HUE_MAX = 110;
     public static double MIN_SATURATION = 0.3;
+    public static int ALPHA_BALL_MIN = 150;
+    public static int ALPHA_EMPTY_MAX = 90;
+
+    public int alpha;
     public static double MAX_DISTANCE = 100;
     public int red;
     public int blue;
@@ -51,11 +58,40 @@ public class IntakeSystem {
     float[] hsvValues = new float[3];
     //endregion
 
-    public static double BALL_DISTANCE_MAX = 57;
-    public static double BETWEEN_BALLS_MIN = 62;
-    public static double BETWEEN_BALLS_MAX = 82;
+    public double colorDistance;
 
-    public static double EMPTY_DISTANCE = 100;
+    public static double BALL_DISTANCE_MAX = 55;
+    public static double BETWEEN_BALLS_MIN = 56;
+    public static double BETWEEN_BALLS_MAX = 72;
+    public static double EMPTY_DISTANCE = 105;
+    private boolean pendingBall = false;
+    private final ElapsedTime pendingTimer = new ElapsedTime();
+    private final ElapsedTime loopTimer = new ElapsedTime();
+    private double loopTime;
+    private double lastPeakDistance = 0;
+    private int resetReason = 0;
+    private double lastDetectionInterval = 0;
+    private boolean hasPreviousDetection = false;
+    public static double BIG_BALL_PROTECTION_MS = 170;
+
+    private final ElapsedTime bigBallTimer = new ElapsedTime();
+
+    private FieldTargets.BallColor previousDetection =
+            FieldTargets.BallColor.UNKNOWN;
+
+    private double bigBallInterval = 0;
+    private int ignoredDuplicates = 0;
+
+
+    private boolean previousDetectionBlue = false;
+
+    private double blueInterval = 0;
+
+    private final ElapsedTime lastBallTimer = new ElapsedTime();
+
+    public static double COLOR_WINDOW_MS = 30;
+
+    private double peakDistance = 0;
     private boolean betweenBalls = false;
 
     private FieldTargets.BallColor lastBallColor =
@@ -75,10 +111,12 @@ public class IntakeSystem {
         Intake_LeftMotor  = hwmap.get(DcMotorEx.class, "Intake_LeftMotor");
         Intake_RightMotor = hwmap.get(DcMotorEx.class,"Intake_RightMotor");
         RampServoLeft = hwmap.get(Servo.class,"RampServoLeft");
-        RampServoLeft.setDirection(Servo.Direction.REVERSE);
         RampServoRight = hwmap.get(Servo.class, "RampServoRight");
+        RampServoRight.setDirection(Servo.Direction.REVERSE);
+
         intakeDistanceSensor = hwmap.get(DistanceSensor.class, "IntakeDistanceSensor");
         colorSensor = hwmap.get(ColorSensor.class, "ColorSensor");
+        colorDistanceSensor = hwmap.get(DistanceSensor.class,"ColorSensor");
 
         Intake_RightMotor.setDirection(DcMotorSimple.Direction.FORWARD);
         Intake_LeftMotor.setDirection(DcMotorSimple.Direction.REVERSE);
@@ -102,78 +140,137 @@ public class IntakeSystem {
     }
 
     public void update() {
+        loopTime = loopTimer.milliseconds();
+        loopTimer.reset();
+
+        boolean colorSensorOccupied = alpha >= ALPHA_BALL_MIN;
+
+        boolean colorSensorClear = alpha <= ALPHA_EMPTY_MAX;
 
         distanceIntakeSensor =
-                intakeDistanceSensor.getDistance(DistanceUnit.CM);
+                intakeDistanceSensor.getDistance(DistanceUnit.MM);
 
         detectedBall = classifyBall();
 
         boolean validDistance =
-                Double.isFinite(distanceIntakeSensor);
+                Double.isFinite(distanceIntakeSensor)
+                        && distanceIntakeSensor > 0
+                        && distanceIntakeSensor <= 2000;
 
         boolean currentlyDetected =
                 validDistance &&
-                        distanceIntakeSensor < BALL_DISTANCE_MAX;
+                        distanceIntakeSensor <= BALL_DISTANCE_MAX;
 
-        boolean inBetweenBalls =
-                validDistance &&
-                        distanceIntakeSensor >= BETWEEN_BALLS_MIN &&
-                        distanceIntakeSensor <= BETWEEN_BALLS_MAX;
-
-        boolean farDistance =
-                validDistance &&
-                        distanceIntakeSensor > EMPTY_DISTANCE;
+        boolean processingEnabled =
+                state == IntakeState.INTAKING ||
+                        state == IntakeState.FEEDING;
 
         //region Ball separation
 
-        if (inBetweenBalls && ballProcessed) {
+        if (validDistance && ballProcessed) {
 
-            betweenBalls = true;
+            if (!currentlyDetected) {
 
-        } else if (farDistance) {
+                peakDistance = Math.max(
+                        peakDistance,
+                        distanceIntakeSensor
+                );
 
-            if (detectedBall == FieldTargets.BallColor.UNKNOWN) {
+                betweenBalls =
+                        peakDistance >= BETWEEN_BALLS_MIN &&
+                                peakDistance <= BETWEEN_BALLS_MAX;
 
-                // Ball has entered the robot
-                ballProcessed = false;
+                if (peakDistance >= EMPTY_DISTANCE) {
+
+                    lastPeakDistance = peakDistance;
+                    resetReason = 1;
+
+                    ballProcessed = false;
+                    betweenBalls = false;
+                    peakDistance = 0;
+                }
+
+            } else {
+
+                if (betweenBalls) {
+
+                    lastPeakDistance = peakDistance;
+                    resetReason = 2;
+
+                    ballProcessed = false;
+                }
+
+                peakDistance = 0;
                 betweenBalls = false;
-                lastBallColor = FieldTargets.BallColor.UNKNOWN;
-
-            } else if (detectedBall == lastBallColor) {
-
-                // Distance sensor is looking through a hole
-                betweenBalls = false;
-
-            } else if (ballProcessed) {
-
-                // Possible next ball of a different color
-                betweenBalls = true;
             }
-
-        } else if (currentlyDetected && betweenBalls) {
-
-            // A second ball has reached the sensor
-            ballProcessed = false;
-            betweenBalls = false;
         }
 
         //endregion
 
-        //region Ball detection
+        //region Pending ball detection
 
-        if (state == IntakeState.INTAKING ||
-                state == IntakeState.FEEDING) {
+        if (!processingEnabled) {
+            pendingBall = false;
+        }
 
-            if (currentlyDetected && !ballProcessed) {
+        if (pendingBall &&
+                pendingTimer.milliseconds() > COLOR_WINDOW_MS) {
 
-                if (detectedBall != FieldTargets.BallColor.UNKNOWN) {
+            pendingBall = false;
+        }
 
-                    handleNewBall(detectedBall);
+        if (processingEnabled &&
+                currentlyDetected &&
+                !ballProcessed &&
+                !pendingBall) {
 
-                    lastBallColor = detectedBall;
-                    ballProcessed = true;
+            pendingBall = true;
+            pendingTimer.reset();
+        }
+
+        //endregion
+
+        //region Color confirmation
+
+        if (processingEnabled &&
+                pendingBall &&
+                detectedBall != FieldTargets.BallColor.UNKNOWN) {
+
+            boolean duplicate = false;
+
+            boolean bigBall =
+                    detectedBall == FieldTargets.BallColor.BLUE ||
+                            detectedBall == FieldTargets.BallColor.RED;
+
+            if (bigBall) {
+
+                bigBallInterval = bigBallTimer.milliseconds();
+
+                if (previousDetection == detectedBall &&
+                        bigBallInterval < BIG_BALL_PROTECTION_MS) {
+
+                    duplicate = true;
+                    ignoredDuplicates++;
                 }
+
+                bigBallTimer.reset();
             }
+
+            previousDetection = detectedBall;
+
+            if (!duplicate) {
+
+                handleNewBall(detectedBall);
+
+                lastBallColor = detectedBall;
+            }
+
+            ballProcessed = !(validDistance &&
+                    distanceIntakeSensor >= EMPTY_DISTANCE);
+
+            pendingBall = false;
+            betweenBalls = false;
+            peakDistance = 0;
         }
 
         //endregion
@@ -213,6 +310,8 @@ public class IntakeSystem {
         red = colorSensor.red();
         green = colorSensor.green();
         blue = colorSensor.blue();
+        alpha = colorSensor.alpha();
+
 
         int maxColor = Math.max(red, Math.max(green, blue));
         if (maxColor > 0) {
@@ -290,9 +389,10 @@ public class IntakeSystem {
 
     }
 
+
     public void Intake(){
         state = IntakeState.INTAKING;
-        Intake_LeftMotor.setPower(1);
+        Intake_LeftMotor.setPower(0.65);
         Intake_RightMotor.setPower(1);
 
     }
@@ -336,6 +436,109 @@ public class IntakeSystem {
         }else{
             rampUp();
         }
+    }
+
+    public void graphSensors() {
+
+        TelemetryPacket packet = new TelemetryPacket();
+
+        // Distance sensor
+        if (Double.isFinite(distanceIntakeSensor)) {
+            packet.put("Distance MM", distanceIntakeSensor);
+        }
+
+        // RGB
+        packet.put("Red", red);
+        packet.put("Green", green);
+        packet.put("Blue", blue);
+
+        // HSV
+        packet.put("Hue", hsvValues[0]);
+        packet.put("Saturation", hsvValues[1] * 100);
+
+        // Raw color intensity
+        packet.put("Intensity", Math.max(red, Math.max(green, blue)));
+
+        // Detection logic
+        packet.put("Ball Processed", ballProcessed ? 1 : 0);
+        packet.put("Between Balls", betweenBalls ? 1 : 0);
+        packet.put("Intake Clear", isIntakeClear() ? 1 : 0);
+        packet.put("Ball Count", Robot.ballQueue.size());
+
+        // Distance thresholds
+        packet.put("Ball Threshold", BALL_DISTANCE_MAX);
+        packet.put("Gap Min", BETWEEN_BALLS_MIN);
+        packet.put("Gap Max", BETWEEN_BALLS_MAX);
+        packet.put("Empty Threshold", EMPTY_DISTANCE);
+
+        // Text telemetry
+        packet.put("Detected Color", detectedBall.toString());
+        packet.put("Last Color", lastBallColor.toString());
+
+        packet.put("Between Balls", betweenBalls ? 80 : 0);
+
+        packet.put("Ball Processed", ballProcessed ? 60 : 0);
+
+        packet.put("Ball Count", Robot.ballQueue.size() * 20);
+
+        packet.put("Color Detected",
+                detectedBall != FieldTargets.BallColor.UNKNOWN ? 100 : 0);
+
+        packet.put("Peak Distance", peakDistance);
+
+
+        packet.put("Hue", hsvValues[0]);
+        packet.put("Saturation", hsvValues[1] * 100);
+
+        packet.put("Red", red);
+        packet.put("Green", green);
+        packet.put("Blue", blue);
+
+        packet.put("Yellow Detected",
+                detectedBall == FieldTargets.BallColor.YELLOW ? 90 : 0);
+
+        packet.put("Blue Detected",
+                detectedBall == FieldTargets.BallColor.BLUE ? 80 : 0);
+
+        packet.put("Distance Detected",
+                distanceIntakeSensor <= BALL_DISTANCE_MAX ? 70 : 0);
+
+        packet.put("Processing Enabled",
+                state == IntakeState.INTAKING ||
+                        state == IntakeState.FEEDING ? 60 : 0);
+        packet.put("Pending Ball", pendingBall ? 80 : 0);
+
+        packet.put("Pending Time",
+                pendingBall ? pendingTimer.milliseconds() : 0);
+
+        packet.put("Ball Processed", ballProcessed ? 60 : 0);
+        packet.put("Loop Time MS", loopTime);
+        packet.put("Last Peak", lastPeakDistance);
+        packet.put("Reset Reason", resetReason * 20);
+
+        packet.put("Blue Detected",
+                detectedBall == FieldTargets.BallColor.BLUE ? 85 : 0);
+
+        packet.put("Yellow Detected",
+                detectedBall == FieldTargets.BallColor.YELLOW ? 95 : 0);
+
+        if (Double.isFinite(colorDistance)) {
+            packet.put("Color Distance MM", colorDistance);
+        }
+
+        packet.put("Color Alpha", colorSensor.alpha());
+        packet.put("Detection Interval MS", lastDetectionInterval);
+
+        packet.put("Blue Interval MS",
+                Math.min(blueInterval, 350));
+
+        packet.put("Protection Threshold",
+                BIG_BALL_PROTECTION_MS);
+
+        packet.put("Ignored Duplicates",
+                ignoredDuplicates);
+
+        FtcDashboard.getInstance().sendTelemetryPacket(packet);
     }
 
 }
