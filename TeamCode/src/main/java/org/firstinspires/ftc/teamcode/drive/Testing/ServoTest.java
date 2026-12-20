@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.drive.Testing;
 
+import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Servo;
@@ -11,6 +12,7 @@ import com.qualcomm.robotcore.hardware.Servo;
  */
 
 @TeleOp(name = "[TEST] Servo Test", group = "Testing")
+@Config
 public class ServoTest extends LinearOpMode {
 
     // Configurable servo hardware map name
@@ -19,6 +21,9 @@ public class ServoTest extends LinearOpMode {
     // Step size increments for fine and coarse adjustments
     public static double INCREMENT_SMALL = 0.001;
     public static double INCREMENT_LARGE = 0.01;
+    public static double MAX_POS;
+    public static double MIN_POS;
+    public static double INIT_POS;
 
     private Servo servo;
     private double currentPosition = 0.0;
@@ -40,7 +45,7 @@ public class ServoTest extends LinearOpMode {
         waitForStart();
 
         // Automatically set position to 0 upon start
-        currentPosition = 0.0;
+        //currentPosition = 0.0;
         if (servo != null) {
             servo.setPosition(currentPosition);
         }
@@ -80,6 +85,18 @@ public class ServoTest extends LinearOpMode {
             if (gamepad1.dpadLeftWasPressed()) {
                 currentPosition -= INCREMENT_LARGE;
             }
+            //Right Stick: Set pos To max pos
+            if(gamepad1.rightStickButtonWasPressed()){
+                currentPosition = MAX_POS;
+            }
+            //Left Stick: Set pos to min pos
+            if(gamepad1.leftStickButtonWasPressed()){
+                currentPosition = MIN_POS;
+            }
+            //Touchpad: Set pos to init pos
+            if(gamepad1.touchpadWasPressed()){
+                currentPosition = INIT_POS;
+            }
 
             // Clamp position between 0.0 and 1.0
             currentPosition = Math.max(0.0, Math.min(1.0, currentPosition));
@@ -107,6 +124,9 @@ public class ServoTest extends LinearOpMode {
             telemetry.addLine("Y: Set Position to 1.0");
             telemetry.addLine("DPad Up/Down: Adjust +/- " + INCREMENT_SMALL);
             telemetry.addLine("DPad Right/Left: Adjust +/- " + INCREMENT_LARGE);
+            telemetry.addLine("Right Stick to set servo pos to max configured position " + MAX_POS);
+            telemetry.addLine("Right Stick to set servo pos to min configured position " + MIN_POS);
+            telemetry.addLine("Right Stick to set servo pos to init configured position " + INIT_POS);
             telemetry.update();
         }
     }

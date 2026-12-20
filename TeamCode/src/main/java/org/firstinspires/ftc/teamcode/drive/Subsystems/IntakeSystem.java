@@ -36,6 +36,7 @@ public class IntakeSystem {
     public static double INIT_RIGHT_RAMP_SERVO_POSITION = 0;
     public static double INIT_LEFT_RAMP_SERVO_POSITION = 0;//todo set init positions
 
+    //region color
     public static double RED_MIN_HUE = 0;
     public static double RED_MAX_HUE = 50;
     public static double BLUE_MIN_HUE = 185;
@@ -48,8 +49,9 @@ public class IntakeSystem {
     public int blue;
     public int green;
     float[] hsvValues = new float[3];
-    public static double BALL_DISTANCE_MAX = 57;
+    //endregion
 
+    public static double BALL_DISTANCE_MAX = 57;
     public static double BETWEEN_BALLS_MIN = 62;
     public static double BETWEEN_BALLS_MAX = 82;
 
@@ -73,6 +75,7 @@ public class IntakeSystem {
         Intake_LeftMotor  = hwmap.get(DcMotorEx.class, "Intake_LeftMotor");
         Intake_RightMotor = hwmap.get(DcMotorEx.class,"Intake_RightMotor");
         RampServoLeft = hwmap.get(Servo.class,"RampServoLeft");
+        RampServoLeft.setDirection(Servo.Direction.REVERSE);
         RampServoRight = hwmap.get(Servo.class, "RampServoRight");
         intakeDistanceSensor = hwmap.get(DistanceSensor.class, "IntakeDistanceSensor");
         colorSensor = hwmap.get(ColorSensor.class, "ColorSensor");
