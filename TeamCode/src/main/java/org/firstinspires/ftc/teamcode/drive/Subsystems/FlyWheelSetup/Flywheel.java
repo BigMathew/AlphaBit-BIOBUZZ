@@ -17,8 +17,8 @@ public class Flywheel {
     private double kV,kS,kP;
 
     public void init(HardwareMap hwMap){
-        Outtake_LeftMotor = hwMap.get(DcMotorEx.class, "Outtake_LeftMotor");
-        Outtake_RightMotor = hwMap.get(DcMotorEx.class, "Outtake_RightMotor");
+        Outtake_LeftMotor = hwMap.get(DcMotorEx.class, "Shooter_Motor1");
+        Outtake_RightMotor = hwMap.get(DcMotorEx.class, "Shooter_Motor2");
         Outtake_LeftMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         Outtake_RightMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         Outtake_LeftMotor.setDirection(DcMotorSimple.Direction.FORWARD);
@@ -31,7 +31,7 @@ public class Flywheel {
         Outtake_LeftMotor.setPower(power);
     }
     public double getTicksPerSec(){
-        return Outtake_RightMotor.getVelocity();
+        return Outtake_LeftMotor.getVelocity();
     }
 
     public double getRpm(){

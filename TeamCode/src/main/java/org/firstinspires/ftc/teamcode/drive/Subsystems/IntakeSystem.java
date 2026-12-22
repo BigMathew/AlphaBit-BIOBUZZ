@@ -60,7 +60,7 @@ public class IntakeSystem {
 
     public double colorDistance;
 
-    public static double BALL_DISTANCE_MAX = 55;
+    public static double BALL_DISTANCE_MAX = 70; //todo idk frate sa imi bag cv in el mai am de testat sa ma fut in el intake
     public static double BETWEEN_BALLS_MIN = 56;
     public static double BETWEEN_BALLS_MAX = 72;
     public static double EMPTY_DISTANCE = 105;
@@ -89,7 +89,14 @@ public class IntakeSystem {
 
     private final ElapsedTime lastBallTimer = new ElapsedTime();
 
-    public static double COLOR_WINDOW_MS = 30;
+    public static double COLOR_WINDOW_MS = 130;
+
+    // Per intake instance. Keep the last failure visible across later successes.
+    private int pendingTimeoutCount;
+    private double lastTimeoutAgeMs;
+    private String lastRejectionReason = "NONE";
+    private int queuedCount;
+    private FieldTargets.BallColor lastQueuedColor = FieldTargets.BallColor.UNKNOWN;
 
     private double peakDistance = 0;
     private boolean betweenBalls = false;
@@ -209,14 +216,20 @@ public class IntakeSystem {
 
         //region Pending ball detection
 
-        if (!processingEnabled) {
+        if (!processingEnabled && pendingBall) {
+            lastRejectionReason = "PROCESSING_DISABLED";
             pendingBall = false;
         }
 
-        if (pendingBall &&
-                pendingTimer.milliseconds() > COLOR_WINDOW_MS) {
-
-            pendingBall = false;
+        if (pendingBall) {
+            double ageMs = pendingTimer.milliseconds();
+            if (ageMs > COLOR_WINDOW_MS) {
+                // A new window can still open below on this same update.
+                pendingTimeoutCount++;
+                lastTimeoutAgeMs = ageMs;
+                lastRejectionReason = "WINDOW_EXPIRED";
+                pendingBall = false;
+            }
         }
 
         if (processingEnabled &&
@@ -251,6 +264,7 @@ public class IntakeSystem {
 
                     duplicate = true;
                     ignoredDuplicates++;
+                    lastRejectionReason = "DUPLICATE_" + detectedBall;
                 }
 
                 bigBallTimer.reset();
@@ -288,16 +302,22 @@ public class IntakeSystem {
 
 
         if(isOppositeAllianceColor(color)){
+            lastRejectionReason = "OPPONENT_" + color;
             rejectionRequested = true;
             return;
         }
 
         if(Robot.ballQueue.size()>=4){
+            lastRejectionReason = "QUEUE_FULL";
             return;
         }
 
         if(color == FieldTargets.BallColor.YELLOW || isAllianceColor(color)){
             Robot.ballQueue.addLast(color);
+            queuedCount++;
+            lastQueuedColor = color;
+        } else {
+            lastRejectionReason = "NO_ALLIANCE_MATCH";
         }
     }
 
@@ -508,8 +528,15 @@ public class IntakeSystem {
                         state == IntakeState.FEEDING ? 60 : 0);
         packet.put("Pending Ball", pendingBall ? 80 : 0);
 
-        packet.put("Pending Time",
-                pendingBall ? pendingTimer.milliseconds() : 0);
+        double pendingAgeMs = pendingBall ? pendingTimer.milliseconds() : 0;
+        packet.put("Pending Time", pendingAgeMs);
+        packet.put("Pending Age MS", pendingAgeMs);
+        packet.put("Color Window MS", COLOR_WINDOW_MS);
+        packet.put("Pending Timeout Count", pendingTimeoutCount);
+        packet.put("Last Timeout Age MS", lastTimeoutAgeMs);
+        packet.put("Last Rejection Reason", lastRejectionReason);
+        packet.put("Queued Total", queuedCount);
+        packet.put("Last Queued Color", lastQueuedColor.toString());
 
         packet.put("Ball Processed", ballProcessed ? 60 : 0);
         packet.put("Loop Time MS", loopTime);

@@ -16,7 +16,7 @@ import org.firstinspires.ftc.robotcore.internal.system.Dom2XmlPullBuilder;
 
 @Config
 //@Disabled
-@TeleOp (name = "[TEST] Shooter Motor", group = "Testing")
+@TeleOp (name = "[TEST] INTAKE Motor", group = "Testing")
 public class IntakeTest extends LinearOpMode {
 
     DcMotorEx ShooterMotor1;
