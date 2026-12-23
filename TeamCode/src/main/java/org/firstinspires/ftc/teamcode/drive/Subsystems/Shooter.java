@@ -15,7 +15,7 @@ public class Shooter {
     DcMotorEx Shooter_Motor2;
     Servo Hood_Servo;
     Drive drive;
-
+    //todo max hood angle is 85 and min is 72
     public static double YELLOW_K_CONSTANT = 0.0027;//todo need to calculate
     public static double ALLIANCE_K_CONSTANT = 0.0047;//todo need to calculate
     public double vitezaLansare;

@@ -77,6 +77,8 @@ public class Robot {
 
     public static final Deque<FieldTargets.BallColor> ballQueue = new ArrayDeque<>();
     private static int MAX_BALLS = 4;
+    //when shooting the shoter updates the hood tries to spin up but then the queue is instantly cleared
+    // and no balls were shot i suspect the rpm drop teshhold that i use to check wheather a ball has left the shooter
     public int getBallCount(){
         return  ballQueue.size();
     }
@@ -96,7 +98,7 @@ public class Robot {
         shooter.setDistance(getTargetDistance() * 0.0254); // Pedro inches to metres
 
         intake.update();
-        //shooter.update();
+        shooter.update();
         intake.graphSensors();
 
         if(intake.isRejectionRequested() && (state == RobotState.INTAKING || state == RobotState.IDLE) && shooter.canInterupt()){
