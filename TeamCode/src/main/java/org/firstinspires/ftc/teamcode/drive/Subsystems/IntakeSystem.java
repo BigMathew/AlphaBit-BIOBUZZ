@@ -1,8 +1,10 @@
 package org.firstinspires.ftc.teamcode.drive.Subsystems;
 
 import static org.firstinspires.ftc.teamcode.drive.ConstantValues.INTAKE_DISTANCE_TRESHOLD;
-import static org.firstinspires.ftc.teamcode.drive.ConstantValues.RAMP_DOWN_POSITION;
-import static org.firstinspires.ftc.teamcode.drive.ConstantValues.RAMP_UP_POSITION;
+import static org.firstinspires.ftc.teamcode.drive.ConstantValues.LEFT_RAMP_DOWN_POSITION;
+import static org.firstinspires.ftc.teamcode.drive.ConstantValues.LEFT_SERVO_RAMP_UP_POSITION;
+import static org.firstinspires.ftc.teamcode.drive.ConstantValues.RIGHT_RAMP_DOWN_POSITION;
+import static org.firstinspires.ftc.teamcode.drive.ConstantValues.RIGHT_SERVO_RAMP_UP_POSITION;
 
 import android.graphics.Color;
 
@@ -19,6 +21,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.teamcode.drive.ConstantValues;
 import org.firstinspires.ftc.teamcode.drive.FieldTargets;
 import org.firstinspires.ftc.teamcode.drive.Robot;
 
@@ -36,8 +39,8 @@ public class IntakeSystem {
     Servo RampServoLeft;
 
 
-    public static double INIT_RIGHT_RAMP_SERVO_POSITION = 0.625;
-    public static double INIT_LEFT_RAMP_SERVO_POSITION = 0.625;
+    public static double INIT_RIGHT_RAMP_SERVO_POSITION = RIGHT_SERVO_RAMP_UP_POSITION;
+    public static double INIT_LEFT_RAMP_SERVO_POSITION = LEFT_SERVO_RAMP_UP_POSITION;
 
     //region color
     public static double RED_MIN_HUE = 0;
@@ -440,14 +443,14 @@ public class IntakeSystem {
 
     public void rampUp(){
         RampUp = true;
-        RampServoRight.setPosition(RAMP_UP_POSITION);
-        RampServoLeft.setPosition(RAMP_UP_POSITION);
+        RampServoRight.setPosition(RIGHT_SERVO_RAMP_UP_POSITION);
+        RampServoLeft.setPosition(LEFT_SERVO_RAMP_UP_POSITION);
     }
 
     public void rampDown(){
         RampUp = false;
-        RampServoRight.setPosition(RAMP_DOWN_POSITION);
-        RampServoLeft.setPosition(RAMP_DOWN_POSITION);
+        RampServoRight.setPosition(RIGHT_RAMP_DOWN_POSITION);
+        RampServoLeft.setPosition(LEFT_RAMP_DOWN_POSITION);
     }
 
     public void toggleRamp(){

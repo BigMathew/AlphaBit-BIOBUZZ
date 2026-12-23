@@ -1,83 +1,90 @@
 package org.firstinspires.ftc.teamcode.drive.Subsystems;
 
 import android.graphics.Point;
-
 import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
+
 @Config
 public class Turret {
+    private final Servo right, left;
+    private double lastCommandDegrees = 0;
 
-    Servo RightTurret_Servo;
-    Servo LeftTurret_Servo;
+    public static double RIGHT_TURRET_SERVO_INIT_POS = 0.694;
+    public static double RIGHT_TURRET_SERVO_MAX_POS = 0.974;
+    public static double RIGHT_TURRET_SERVO_MIN_POS = 0.022;
+    public static double LEFT_TURRET_SERVO_INIT_POS = 0.686;
+    public static double LEFT_TURRET_SERVO_MAX_POS = 0.966;
+    public static double LEFT_TURRET_SERVO_MIN_POS = 0.014;
 
-//    public static double RIGHT_TURRET_SERVO_INIT_POS = 0.5;
-//    public static double RIGHT_TURRET_SERVO_MAX_POS = 1;
-//    public static double RIGHT_TURRET_SERVO_MIN_POS = 0;
-//    public static double LEFT_TURRET_SERVO_INIT_POS = 0.5;
-//    public static double LEFT_TURRET_SERVO_MAX_POS = 1;
-//    public static double LEFT_TURRET_SERVO_MIN_POS = 0;
-
-    public static double MAX_TURRET_POS = 1;
-    public static double MIN_TURRET_POS = 0;
-    public static double INIT_TURRET_POS = 0.5;
-    public static double FORWARD_SERVO_POS = 0.74;
-    public static double SERVO_POS_PER_DEGREE = -0.002556;
-
-
-
-    public Turret(HardwareMap hwmap){
-        RightTurret_Servo = hwmap.get(Servo.class, "RightServo");
-        LeftTurret_Servo = hwmap.get(Servo.class, "LeftServo");
-
-        RightTurret_Servo.setDirection(Servo.Direction.FORWARD);
-        LeftTurret_Servo.setDirection(Servo.Direction.FORWARD);
+    public Turret(HardwareMap hwmap) {
+        right = hwmap.get(Servo.class, "RightServo");
+        left = hwmap.get(Servo.class, "LeftServo");
+        right.setDirection(Servo.Direction.FORWARD);
+        left.setDirection(Servo.Direction.FORWARD);
     }
 
-    public void turretServoInit(){
-        RightTurret_Servo.setPosition(INIT_TURRET_POS);
-        LeftTurret_Servo.setPosition(INIT_TURRET_POS);
+    public void turretServoInit() {
+        setTurretAngle(0);
     }
 
-    public void setTurretPosition(double position){
-        position = Math.max(
-                MIN_TURRET_POS,
-                Math.min(position,MAX_TURRET_POS));
-        RightTurret_Servo.setPosition(position);
-        LeftTurret_Servo.setPosition(position);
+    private static double interpolate(double angle, double min, double middle, double max) {
+        if (angle <= -180) return min;
+        if (angle >= 90) return max;
+        if (angle < 0) return middle + (angle / 180.0) * (middle - min);
+        return middle + (angle / 90.0) * (max - middle);
     }
 
-    private double getTargetAngle(double robotX, double robotY,
-                                  double targetX, double targetY) {
-
-        return Math.toDegrees(
-                Math.atan2(targetY - robotY, targetX - robotX)
-        );
+    public boolean setTurretAngle(double degrees) {
+        if (!(degrees >= -180 && degrees <= 90)) return false;
+        lastCommandDegrees = degrees;
+        right.setPosition(interpolate(degrees, RIGHT_TURRET_SERVO_MIN_POS,
+                RIGHT_TURRET_SERVO_INIT_POS, RIGHT_TURRET_SERVO_MAX_POS));
+        left.setPosition(interpolate(degrees, LEFT_TURRET_SERVO_MIN_POS,
+                LEFT_TURRET_SERVO_INIT_POS, LEFT_TURRET_SERVO_MAX_POS));
+        return true;
+    }
+    public void setTurretPosition(double position) {
+        if (!Double.isFinite(position)) return;
+        double p = Math.max(RIGHT_TURRET_SERVO_MIN_POS,
+                Math.min(position, RIGHT_TURRET_SERVO_MAX_POS));
+        double delta = p - RIGHT_TURRET_SERVO_INIT_POS;
+        double fraction = delta < 0
+                ? delta / (RIGHT_TURRET_SERVO_INIT_POS - RIGHT_TURRET_SERVO_MIN_POS)
+                : delta / (RIGHT_TURRET_SERVO_MAX_POS - RIGHT_TURRET_SERVO_INIT_POS);
+        setTurretAngle(fraction * (delta < 0 ? 180.0 : 90.0));
     }
 
-    public void aimAt(double robotX, double robotY,
-                      double robotHeading, Point target){
-
-        double targetAngle = getTargetAngle(robotX,robotY, target.x,target.y);
-
-        double turretAngle = normalizeAngle(targetAngle - robotHeading);
-
-        double turretPosition = angleToServo(turretAngle);
-
-        setTurretPosition(turretPosition);
+    public boolean aimAt(double x, double y, double headingDegrees, Point target) {
+        if (target == null) return false;
+        double dx = target.x - x;
+        double dy = target.y - y;
+        if (!Double.isFinite(dx) || !Double.isFinite(dy) || (dx == 0 && dy == 0)) {
+            return false;
+        }
+        double bearing = Math.toDegrees(Math.atan2(dy, dx));
+        double angle = (bearing - headingDegrees - 180.0) % 360.0;
+        if (angle < -180) angle += 360;
+        if (angle >= 180) angle -= 360;
+        // Allow for floating-point roundoff at the two mechanical limits.
+        if (angle > 180 - 1e-9) angle = -180;
+        if (angle > 90 && angle < 90 + 1e-9) angle = 90;
+        // +180 and -180 point forward. The blind sector is (90, 180).
+        if (angle > 90) {
+            double limit;
+            if (Math.abs(angle - 135) <= 1e-9) {
+                // Tie: minimize travel from the last command, including manual moves.
+                limit = lastCommandDegrees >= -45 ? 90 : -180;
+            } else {
+                limit = angle < 135 ? 90 : -180;
+            }
+            setTurretAngle(limit);
+            return false;
+        }
+        return setTurretAngle(angle);
     }
 
-    private double normalizeAngle(double angle) {
-
-        while (angle > 180) angle -= 360;
-        while (angle < -180) angle += 360;
-
-        return angle;
+    public boolean aimAtRadians(double x, double y, double headingRadians, Point target) {
+        return aimAt(x, y, Math.toDegrees(headingRadians), target);
     }
-
-    private double angleToServo(double angle) {
-
-        return FORWARD_SERVO_POS + (angle * SERVO_POS_PER_DEGREE);//SERVO_POS_PER_DEGREE = (servoPos at a known angle like 90 deg - FORWARD_SERVO_POS)/known angle like 90 deg
-    }
-
 }

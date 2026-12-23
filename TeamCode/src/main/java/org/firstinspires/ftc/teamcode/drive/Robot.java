@@ -86,12 +86,12 @@ public class Robot {
 
         target = FieldTargets.getBasket(alliance,getTargetBasket());
 
-//        turret.aimAt(
-//                drive.getPose().x(),
-//                drive.getPose().y(),
-//                Math.toDegrees(drive.getPose().heading()),
-//                target
-//        );
+        turret.aimAt(
+                drive.getPose().x(),
+                drive.getPose().y(),
+                Math.toDegrees(drive.getPose().heading()),
+                target
+        );
 
         shooter.setDistance(getTargetDistance() * 0.0254); // Pedro inches to metres
 
@@ -143,7 +143,10 @@ public class Robot {
             shooter.setRpm(0.65,false);
         }else if(gamepad.rightBumperWasReleased()){
             shooter.setRpm(0,false);
+        }
 
+        if(gamepad.dpadDownWasPressed()){
+            drive.setPose(132,62,180);
         }
         //endregion
     }

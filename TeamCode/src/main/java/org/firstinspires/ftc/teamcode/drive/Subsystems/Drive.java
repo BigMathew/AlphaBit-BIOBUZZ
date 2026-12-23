@@ -73,5 +73,8 @@ public class Drive {
     public Pose getPose() {
         return follower != null ? follower.pose() : null;
     }
+    public void setPose(double x, double y, double headingDeg){
+        follower.setPose(new Pose(x,y,Math.toRadians(headingDeg)));
+    }
 
 }

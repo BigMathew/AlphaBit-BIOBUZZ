@@ -16,15 +16,16 @@ public class Shooter {
     Servo Hood_Servo;
     Drive drive;
 
-    public static double YELLOW_K_CONSTANT = 2;//todo need to calculate
-    public static double ALLIANCE_K_CONSTANT = 1;//todo need to calculate
+    public static double YELLOW_K_CONSTANT = 0.0027;//todo need to calculate
+    public static double ALLIANCE_K_CONSTANT = 0.0047;//todo need to calculate
     public double vitezaLansare;
     public static double H_TARGET =1.23;//m
+    public static double H_MAX = 1.45;
     private static final double MIN_ANGLE = 73.3;
     private static final double MAX_ANGLE = 85;
     public static double gravitationalAccel = 9.81;
-    public static double SERVO_AT_MIN_ANGLE = 0;
-    public static double SERVO_AT_MAX_ANGLE = 1;
+    public static double SERVO_AT_MIN_ANGLE = 0.724;
+    public static double SERVO_AT_MAX_ANGLE = 0.440;
 
     public enum ShooterState {
         IDLE,
@@ -63,9 +64,9 @@ public class Shooter {
         Shooter_Motor2.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
     }
 
-    public static double kV = 0;
-    public static double kS = 0;//todo need to calibrate pid controller
-    public static double kP = 0;
+    public static double kV = 0.00018;
+    public static double kS = 0.065;
+    public static double kP = 0.00005;
 
     public double targetFlyWheelRPM = 0;
 
@@ -119,14 +120,23 @@ public class Shooter {
 
         double alpha = calculateAlpha(vitezaLansare,delta,targetDistance);
 
-        if(!Double.isFinite(alpha) ||
-            alpha<MIN_ANGLE){
+        if (!Double.isFinite(alpha) || alpha <= MIN_ANGLE) {
             return;
-        }else if(alpha>85){
-            double h_prime = calculateHprime(vitezaLansare,targetDistance);
-            if(h_prime>1.45){
+        }
+
+        if (alpha > MAX_ANGLE) {
+
+            double h_prime = calculateHprime(
+                    vitezaLansare,
+                    targetDistance
+            );
+
+            if (!Double.isFinite(h_prime) ||
+                    h_prime < H_TARGET ||
+                    h_prime > H_MAX) {
                 return;
             }
+
             alpha = MAX_ANGLE;
         }
 
@@ -332,13 +342,25 @@ public class Shooter {
 
     public double angleToServoPos(double angle) {
 
-        if (SERVO_AT_MIN_ANGLE == SERVO_AT_MAX_ANGLE ||
-                SERVO_AT_MIN_ANGLE < 0 || SERVO_AT_MIN_ANGLE > 1 ||
-                SERVO_AT_MAX_ANGLE < 0 || SERVO_AT_MAX_ANGLE > 1) {
+        if (!Double.isFinite(angle) ||
+                angle < MIN_ANGLE ||
+                angle > MAX_ANGLE) {
             return Double.NaN;
         }
-        double fraction = (angle - MIN_ANGLE) / (MAX_ANGLE - MIN_ANGLE);
-        return SERVO_AT_MIN_ANGLE + fraction * (SERVO_AT_MAX_ANGLE - SERVO_AT_MIN_ANGLE);
+
+        if (!Double.isFinite(SERVO_AT_MIN_ANGLE) ||
+                !Double.isFinite(SERVO_AT_MAX_ANGLE) ||
+                SERVO_AT_MIN_ANGLE <= SERVO_AT_MAX_ANGLE ||
+                SERVO_AT_MIN_ANGLE > 0.724 ||
+                SERVO_AT_MAX_ANGLE < 0.440) {
+            return Double.NaN;
+        }
+
+        double fraction = (angle - MIN_ANGLE)
+                / (MAX_ANGLE - MIN_ANGLE);
+
+        return SERVO_AT_MIN_ANGLE
+                + fraction * (SERVO_AT_MAX_ANGLE - SERVO_AT_MIN_ANGLE);
     }
 
 
