@@ -45,12 +45,10 @@ public class Drive {
 //            follower.manual(powers);
 
             ///Robot centric
-            ManualDrive.driveOrHold(
-                    follower,
-                    -gamepad.left_stick_y,
-                    -gamepad.left_stick_x,
-                    -gamepad.right_stick_x
-            );
+            double forward = -gamepad.left_stick_y;
+            double lateral = -gamepad.left_stick_x;
+            double turn = -gamepad.right_stick_x;
+            follower.manual(forward, lateral, turn);
 
         }
 

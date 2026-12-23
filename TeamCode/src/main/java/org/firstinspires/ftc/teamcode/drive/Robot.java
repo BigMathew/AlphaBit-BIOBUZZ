@@ -140,7 +140,7 @@ public class Robot {
             ballQueue.clear();
         }
         if(gamepad.rightBumperWasPressed()){
-            shooter.setRpm(0.65,false);
+            shooter.setRpm(1,false);
         }else if(gamepad.rightBumperWasReleased()){
             shooter.setRpm(0,false);
         }
