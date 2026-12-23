@@ -16,7 +16,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 public class ServoTest extends LinearOpMode {
 
     // Configurable servo hardware map name
-    public static String SERVO_NAME = "servo";
+    public static String SERVO_NAME = "Hood_Servo";
 
     // Step size increments for fine and coarse adjustments
     public static double INCREMENT_SMALL = 0.001;
