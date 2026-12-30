@@ -162,7 +162,8 @@ public class Robot {
         Shooter.ShooterState shooterState = shooter.getState();
 
         if(feedActive &&
-                shooterState != Shooter.ShooterState.FEEDING){
+                shooterState != Shooter.ShooterState.FEEDING &&
+                shooterState != Shooter.ShooterState.VERIFYING_SHOT){
 
             intake.stopFeeding();
             feedActive = false;

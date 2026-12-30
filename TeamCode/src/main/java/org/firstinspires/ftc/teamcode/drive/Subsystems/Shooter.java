@@ -20,7 +20,7 @@ public class Shooter {
     Drive drive;
     //todo max hood angle is 85 and min is 72
 
-    public static double YELLOW_K_CONSTANT = 0.0025;//era 0.0047
+    public static double YELLOW_K_CONSTANT = 0.0047;//era 0.0047
     public static double ALLIANCE_K_CONSTANT = 0.0027;//todo still need checking
     public double vitezaLansare;
     public static double H_TARGET =1.23;//m
@@ -322,10 +322,8 @@ public class Shooter {
                     Math.max(rpmBeforeFeed, getRpm()),
                     targetFlyWheelRPM
             );
-
             rpmDrop = rpmBeforeFeed - getRpm();
             maxRpmDrop = 0;
-
             feedTimer.reset();
             feedStarted = true;
         }
