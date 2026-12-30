@@ -104,6 +104,9 @@ public class IntakeSystem {
     private double peakDistance = 0;
     private boolean betweenBalls = false;
 
+    public static double FEED_REVERSE_POWER = 0.5;
+    public static double FEED_REVERSE_TIME = 120; // ms
+
     private FieldTargets.BallColor lastBallColor =
             FieldTargets.BallColor.UNKNOWN;
 
@@ -439,6 +442,13 @@ public class IntakeSystem {
     }
     public void stopFeeding(){
         stopIntake();
+    }
+
+    public void reverseBeforeFeed(){
+        state = IntakeState.FEEDING;
+
+        Intake_LeftMotor.setPower(-FEED_REVERSE_POWER);
+        Intake_RightMotor.setPower(-FEED_REVERSE_POWER);
     }
 
     public void rampUp(){

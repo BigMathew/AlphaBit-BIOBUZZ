@@ -1,10 +1,13 @@
 package org.firstinspires.ftc.teamcode.drive.Subsystems;
 
+import com.acmerobotics.dashboard.FtcDashboard;
+import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.drive.FieldTargets;
 import org.firstinspires.ftc.teamcode.drive.Robot;
@@ -16,8 +19,9 @@ public class Shooter {
     Servo Hood_Servo;
     Drive drive;
     //todo max hood angle is 85 and min is 72
-    public static double YELLOW_K_CONSTANT = 0.0027;//todo need to calculate
-    public static double ALLIANCE_K_CONSTANT = 0.0047;//todo need to calculate
+
+    public static double YELLOW_K_CONSTANT = 0.0025;//era 0.0047
+    public static double ALLIANCE_K_CONSTANT = 0.0027;//todo still need checking
     public double vitezaLansare;
     public static double H_TARGET =1.23;//m
     public static double H_MAX = 1.45;
@@ -27,13 +31,21 @@ public class Shooter {
     public static double SERVO_AT_MIN_ANGLE = 0.724;
     public static double SERVO_AT_MAX_ANGLE = 0.440;
 
+    private final ElapsedTime shotTimer = new ElapsedTime();
+    private final ElapsedTime feedTimer = new ElapsedTime();
+
+    public static double SHOT_CONFIRM_TIME = 200; // ms
+    public static double FEED_TIMEOUT = 1500; // ms
+
+    public double rpmDrop = 0;
+    public double maxRpmDrop = 0;
+
     public enum ShooterState {
         IDLE,
         CALCULATING,
         TRACKING,
         FEEDING,
         VERIFYING_SHOT,
-        FAULT
     }
     private ShooterState state = ShooterState.IDLE;
 
@@ -44,7 +56,7 @@ public class Shooter {
     private boolean feedStarted = false;
     private double rpmBeforeFeed;
 
-    public static double RPM_DROP_THRESHOLD = 50;//todo need to calculate
+    public static double RPM_DROP_THRESHOLD = 150;//todo need to calculate
 
     public Shooter(HardwareMap hwmap){
 
@@ -74,13 +86,18 @@ public class Shooter {
 
 
     public void update(){
+
+        if(state != ShooterState.VERIFYING_SHOT){
+            updateHoodController();
+        }
+
         updateFlywheelController();
-        updateHoodController();
         updateStateMachine();
+        graphShooter();
     }
 
     public void updateFlywheelController(){
-        if(state == ShooterState.IDLE || state == ShooterState.FAULT || targetFlyWheelRPM <=0){
+        if(state == ShooterState.IDLE || targetFlyWheelRPM <=0){
 
                 Shooter_Motor1.setPower(0);
                 Shooter_Motor2.setPower(0);
@@ -91,7 +108,7 @@ public class Shooter {
     public void updateHoodController(){
         hoodSolutionValid = false;
 
-        if(state == ShooterState.IDLE || state == ShooterState.CALCULATING|| state == ShooterState.FAULT){
+        if(state == ShooterState.IDLE || state == ShooterState.CALCULATING){
             return;
         }
 
@@ -192,21 +209,41 @@ public class Shooter {
                     }
                     break;
                 }
-                if(rpmBeforeFeed - getRpm() >= RPM_DROP_THRESHOLD){
+
+                double currentRPM = getRpm();
+
+                rpmDrop = rpmBeforeFeed - currentRPM;
+                maxRpmDrop = Math.max(maxRpmDrop, rpmDrop);
+
+                if(feedTimer.milliseconds() >= FEED_TIMEOUT
+                        || !Double.isFinite(currentRPM)){
+
+                    ShootRequested = false;
+                    feedStarted = false;
+
+                    stopFlywheel();
+                    state = ShooterState.IDLE;
+                    break;
+                }
+
+                if(rpmDrop >= RPM_DROP_THRESHOLD){
+                    shotTimer.reset();
                     state = ShooterState.VERIFYING_SHOT;
                 }
+
                 break;
+
             case VERIFYING_SHOT:
-                onShootCompleted();
+                if(shotTimer.milliseconds() >= SHOT_CONFIRM_TIME){
+                    onShootCompleted();
+                }
                 break;
-            case FAULT:
-                stopFlywheel();
-                break;
+
         }
     }
 
-    public boolean canInterupt() {
-        switch (state) {
+    public boolean canInterupt(){
+        switch(state){
             case IDLE:
             case CALCULATING:
             case TRACKING:
@@ -216,7 +253,6 @@ public class Shooter {
                 return !feedStarted;
 
             case VERIFYING_SHOT:
-            case FAULT:
                 return false;
 
             default:
@@ -279,9 +315,18 @@ public class Shooter {
     public ShooterState getState() {
         return state;
     }
+
     public void onFeedStarted() {
         if (state == ShooterState.FEEDING && !feedStarted) {
-            rpmBeforeFeed = getRpm();
+            rpmBeforeFeed = Math.min(
+                    Math.max(rpmBeforeFeed, getRpm()),
+                    targetFlyWheelRPM
+            );
+
+            rpmDrop = rpmBeforeFeed - getRpm();
+            maxRpmDrop = 0;
+
+            feedTimer.reset();
             feedStarted = true;
         }
     }
@@ -363,5 +408,30 @@ public class Shooter {
                 + fraction * (SERVO_AT_MAX_ANGLE - SERVO_AT_MIN_ANGLE);
     }
 
+    public void graphShooter() {
+        TelemetryPacket packet = new TelemetryPacket();
+
+        double rpm = getRpm();
+
+        packet.put("Current RPM", rpm);
+        packet.put("Target RPM", targetFlyWheelRPM);
+        packet.put("RPM Before Feed", rpmBeforeFeed);
+        packet.put("RPM Drop", rpmBeforeFeed - rpm);
+        packet.put("Drop Threshold", RPM_DROP_THRESHOLD);
+
+        packet.put("Motor Power", Shooter_Motor1.getPower() * 1000);
+
+        packet.put("Shooter State", state.ordinal() * 500);
+        packet.put("Feed Started", feedStarted ? 500 : 0);
+        packet.put("Hood Valid", hoodSolutionValid ? 300 : 0);
+
+        packet.put("Hood Angle", hoodAngle);
+        packet.put("Distance", targetDistance);
+        packet.put("Launch Speed", vitezaLansare);
+        packet.put("K Constant", K_Constant);
+        packet.put("Ball Count", Robot.ballQueue.size());
+
+        FtcDashboard.getInstance().sendTelemetryPacket(packet);
+    }
 
 }

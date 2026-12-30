@@ -42,6 +42,8 @@ public class Robot {
     private FieldTargets.Alliance alliance;
 
     private boolean feedActive = false;
+    private boolean feedReversing = false;
+    private final ElapsedTime reverseTimer = new ElapsedTime();
 
     private boolean rejectionStarted = false;
     private final ElapsedTime rejectionTimer = new ElapsedTime();
@@ -70,15 +72,13 @@ public class Robot {
         INTAKING,
         SHOOTING,
         REJECTING,
-        FAULT
     }
     private RobotState state = RobotState.IDLE;
 
 
     public static final Deque<FieldTargets.BallColor> ballQueue = new ArrayDeque<>();
     private static int MAX_BALLS = 4;
-    //when shooting the shoter updates the hood tries to spin up but then the queue is instantly cleared
-    // and no balls were shot i suspect the rpm drop teshhold that i use to check wheather a ball has left the shooter
+
     public int getBallCount(){
         return  ballQueue.size();
     }
@@ -161,11 +161,12 @@ public class Robot {
 
         Shooter.ShooterState shooterState = shooter.getState();
 
-        if (feedActive &&
-                shooterState != Shooter.ShooterState.FEEDING) {
+        if(feedActive &&
+                shooterState != Shooter.ShooterState.FEEDING){
 
             intake.stopFeeding();
             feedActive = false;
+            feedReversing = false;
         }
 
         if(intake.isRejectionRequested() && shooter.canInterupt() && !feedActive){
@@ -179,27 +180,44 @@ public class Robot {
         switch (shooterState) {
 
             case IDLE:
-                if (ballQueue.isEmpty()) {
-                    shooter.stopFlywheel();
-                    state = RobotState.IDLE;
-                } else {
-                    shooter.requestShoot();
-                }
-                break;
 
-            case FEEDING:
-                if (!feedActive) {
-                    intake.Feed();
-                    feedActive = true;
-                    shooter.onFeedStarted();
-                }
-                break;
-
-            case FAULT:
                 intake.stopFeeding();
                 shooter.stopFlywheel();
                 feedActive = false;
-                state = RobotState.FAULT;
+                state = RobotState.IDLE;
+                break;
+
+            case FEEDING:
+
+                if(!feedActive){
+
+                    feedActive = true;
+
+                    if(getBallCount() == 1){
+
+                        intake.reverseBeforeFeed();
+
+                        reverseTimer.reset();
+                        feedReversing = true;
+
+                    }else{
+
+                        feedReversing = false;
+                        intake.Feed();
+                        shooter.onFeedStarted();
+                    }
+                }
+
+                if(feedReversing &&
+                        reverseTimer.milliseconds() >=
+                                IntakeSystem.FEED_REVERSE_TIME){
+
+                    feedReversing = false;
+
+                    intake.Feed();
+                    shooter.onFeedStarted();
+                }
+
                 break;
 
             default:
